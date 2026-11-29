@@ -652,11 +652,118 @@ body.bedtime .reading-only{ display: none !important; }
   }
 }
 
-/* in maths, words and bedtime the settings sheet only carries what they use */
+/* ---------- timers: an emoji hourglass, germs in, sparkles out ---------- */
+
+#timers{
+  display: none;
+  box-sizing: border-box;
+  min-height: 100vh; min-height: 100dvh;
+  padding: calc(env(safe-area-inset-top,0px) + 64px) 16px calc(env(safe-area-inset-bottom,0px) + 20px);
+  align-items: center; justify-content: center;
+}
+body.timers #timers{ display: flex; }
+body.timers #stage,
+body.timers #count,
+body.timers .reading-only{ display: none !important; }
+
+.tm{
+  display: grid;
+  grid-template-areas: "head" "glass" "foot";
+  justify-items: center; align-items: center;
+  gap: clamp(10px, 2.2vh, 24px);
+  width: 100%; max-width: 560px;
+}
+.tm-head{ grid-area: head; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.tm-title{ margin: 0; font-size: clamp(24px, 6vw, 34px); font-weight: 600; color: var(--ink); }
+.tm-len{ display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--track); }
+.tm-len button{
+  border: 0; border-radius: 999px; background: transparent;
+  padding: 6px 14px; font-size: 13px; font-weight: 600; color: var(--ink-soft);
+}
+.tm-len button[aria-pressed="true"]{ background: var(--ink); color: var(--bg); }
+.tm-len button:disabled{ opacity: .4; }
+
+.tm-glass{
+  grid-area: glass;
+  position: relative;
+  container-type: inline-size;
+  width: max(180px, min(88vw, calc((100vh - 330px) * .667), 430px));
+  width: max(180px, min(88vw, calc((100dvh - 330px) * .667), 430px));
+  aspect-ratio: 2 / 3;
+}
+.tm-glass svg{ position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tm-glass .glass{ fill: var(--track); stroke: var(--ink-soft); stroke-opacity: .45; stroke-width: 2.5; }
+.tm-glass .shine{ fill: none; stroke: #fff; stroke-opacity: .45; stroke-width: 4; stroke-linecap: round; }
+.tm-glass .cap{ fill: var(--band); }
+.tm-items{ position: absolute; inset: 0; }
+.tm-items span{
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 34px; font-size: 9.5cqw; line-height: 1;
+  transition: transform .35s ease, opacity .35s ease;
+}
+.tm-items span.gone{ opacity: 0; transform: translate(-50%, -50%) scale(.2); }   /* leaves the top bulb */
+
+.tm-foot{ grid-area: foot; display: flex; align-items: center; gap: 16px; }
+.tm-left{
+  min-width: 3.3ch; text-align: right;
+  font-size: clamp(30px, 8vw, 44px); font-weight: 300; line-height: 1;
+  font-variant-numeric: tabular-nums; color: var(--ink);
+}
+.tm-go{
+  font-size: 20px; font-weight: 600; line-height: 1; white-space: nowrap;
+  padding: 16px 28px; border: 0; border-radius: 999px;
+  background: var(--band); color: var(--band-ink);
+  box-shadow: 0 12px 28px -14px var(--band);
+}
+.tm-go:hover{ background: var(--band); filter: brightness(1.06); }
+.tm-reset{
+  width: 52px; height: 52px; border-radius: 50%;
+  font-size: 22px; line-height: 1;
+  border: 1px solid var(--rule); background: transparent; color: var(--ink-soft);
+}
+.tm-reset[hidden]{ display: none; }
+
+/* the end: a big grin and a well done */
+.tm-done{
+  position: fixed; inset: 0; z-index: 4;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--veil);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  opacity: 0; visibility: hidden;
+  transition: opacity .3s ease, visibility 0s linear .3s;
+}
+.tm-done.show{ opacity: 1; visibility: visible; transition: opacity .3s ease; }
+.tm-done .inner{ display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px; text-align: center; }
+.tm-done .face{ font-size: clamp(120px, min(34vw, 30vh), 240px); line-height: 1; }
+.tm-done.show .face{ animation: pop .8s cubic-bezier(.2,1.5,.4,1) both; }
+.tm-done h2{
+  margin: 0;
+  font-family: var(--face,"Andika"), Georgia, serif;
+  font-size: clamp(32px, min(8vw, 8vh), 60px); font-weight: 700; color: var(--ink);
+}
+.tm-done button{
+  margin-top: 10px;
+  font-size: 18px; font-weight: 600; line-height: 1;
+  padding: 14px 26px; border: 0; border-radius: 999px;
+  background: var(--band); color: var(--band-ink);
+}
+.tm-done button:hover{ background: var(--band); filter: brightness(1.06); }
+
+/* landscape phones: the hourglass on the left, the rest beside it */
+@media (orientation: landscape) and (max-height: 640px){
+  #timers{ padding-top: calc(env(safe-area-inset-top,0px) + 56px); padding-bottom: calc(env(safe-area-inset-bottom,0px) + 10px); }
+  .tm{ grid-template-columns: auto auto; grid-template-areas: "glass head" "glass foot"; max-width: 900px; column-gap: 40px; }
+  .tm-glass{ width: max(150px, calc((100vh - 76px) * .667)); width: max(150px, calc((100dvh - 76px) * .667)); }
+}
+
+/* in maths, words, bedtime and timers the settings sheet only carries what they use */
 @media (min-width: 720px){
   body.maths #panel,
   body.words #panel,
-  body.bedtime #panel{ grid-template-columns: minmax(0,1fr); max-width: 460px; }
+  body.bedtime #panel,
+  body.timers #panel{ grid-template-columns: minmax(0,1fr); max-width: 460px; }
 }
 
 @media (prefers-reduced-motion: reduce){
@@ -671,14 +778,17 @@ body.bedtime .reading-only{ display: none !important; }
   #editor .acts{ flex-direction: column; }
 }
 
-/* four modes and Settings across the top of a phone: a little tighter */
+/* five modes don't fit across a phone in words: there they show as pictures */
+#modes .ico{ display: none; font-size: 15px; line-height: 1; }
 @media (max-width: 430px){
   #topbar{ gap: 6px; }
-  #modes button{ padding: 5px 7px; letter-spacing: .02em; }
+  #modes button{ padding: 4px 8px; }
+  #modes .ico{ display: block; }
+  #modes .lbl{ display: none; }
   #settingsBtn{ padding: 8px 10px 8px 11px; gap: 5px; letter-spacing: .02em; }
 }
 @media (max-width: 359px){
-  #modes button{ padding: 5px 5px; font-size: 10.5px; letter-spacing: 0; }
+  #modes button{ padding: 4px 6px; }
   #settingsBtn{ font-size: 10.5px; letter-spacing: 0; }
 }
 </style>
@@ -747,14 +857,49 @@ body.bedtime .reading-only{ display: none !important; }
   </div>
 </main>
 
+<main id="timers" aria-label="Timers">
+  <div class="tm">
+    <div class="tm-head">
+      <h2 class="tm-title"><span aria-hidden="true">&#x1FAA5;</span> Brush teeth</h2>
+      <div class="tm-len" id="tmLen" role="group" aria-label="How long">
+        <button data-min="1" aria-pressed="true">1 min</button>
+        <button data-min="2" aria-pressed="false">2 min</button>
+      </div>
+    </div>
+    <div class="tm-glass" id="tmGlass">
+      <svg viewBox="0 0 200 300" aria-hidden="true">
+        <path class="glass" d="M22 16C22 110 88 118 92 150C88 182 22 190 22 284L178 284C178 190 112 182 108 150C112 118 178 110 178 16Z"/>
+        <path class="shine" d="M162 34C162 70 150 92 128 112"/>
+        <path class="shine" d="M162 268C162 238 154 214 134 196"/>
+        <rect class="cap" x="10" y="4" width="180" height="14" rx="7"/>
+        <rect class="cap" x="10" y="282" width="180" height="14" rx="7"/>
+      </svg>
+      <div class="tm-items" id="tmItems"></div>
+    </div>
+    <div class="tm-foot">
+      <div class="tm-left" id="tmLeft">1:00</div>
+      <button class="tm-go" id="tmGo">&#x25B6;&#xFE0F; Start</button>
+      <button class="tm-reset" id="tmReset" aria-label="Start again" hidden>&#x21BA;</button>
+    </div>
+  </div>
+  <div class="tm-done" id="tmDone" aria-live="polite">
+    <div class="inner">
+      <div class="face" aria-hidden="true">&#x1F601;</div>
+      <h2>Well done Evalyn!</h2>
+      <button id="tmAgain">&#x1F504; Again</button>
+    </div>
+  </div>
+</main>
+
 <div id="scrim"></div>
 
 <div id="topbar">
   <div id="modes" role="group" aria-label="Mode">
-    <button id="modeReading" aria-pressed="true">Reading</button>
-    <button id="modeMaths" aria-pressed="false">Maths</button>
-    <button id="modeWords" aria-pressed="false">Words</button>
-    <button id="modeBedtime" aria-pressed="false">Bedtime</button>
+    <button id="modeReading" aria-pressed="true" aria-label="Reading"><span class="ico" aria-hidden="true">&#x1F4D6;</span><span class="lbl">Reading</span></button>
+    <button id="modeMaths" aria-pressed="false" aria-label="Maths"><span class="ico" aria-hidden="true">&#x1F522;</span><span class="lbl">Maths</span></button>
+    <button id="modeWords" aria-pressed="false" aria-label="Words"><span class="ico" aria-hidden="true">&#x1F524;</span><span class="lbl">Words</span></button>
+    <button id="modeBedtime" aria-pressed="false" aria-label="Bedtime"><span class="ico" aria-hidden="true">&#x1F319;</span><span class="lbl">Bedtime</span></button>
+    <button id="modeTimers" aria-pressed="false" aria-label="Timers"><span class="ico" aria-hidden="true">&#x23F3;</span><span class="lbl">Timers</span></button>
   </div>
   <button id="settingsBtn" aria-controls="sheet" aria-expanded="false">
     <span>Settings</span>
@@ -1203,6 +1348,7 @@ function setSheet(open){
   $("maths").inert = open;
   $("words").inert = open;
   $("bedtime").inert = open;
+  $("timers").inert = open;
 }
 
 $("settingsBtn").addEventListener("click", function(){ setSheet(!sheetOpen()); });
@@ -2323,24 +2469,198 @@ var Bedtime = (function(){
   return { activate: activate };
 })();
 
-/* ---------------- Reading | Maths | Words | Bedtime ---------------- */
+/* ---------------- timers: an emoji hourglass for brushing teeth ---------------- */
+
+/* Germs and poo fill the top of the glass. Bit by bit they drop through the
+   neck and land in the bottom as sparkles and white circles. When the last
+   one lands, a big grin says well done. */
+var Timers = (function(){
+  var DIRTY = ["🦠", "💩"];   /* germ, poo */
+  var CLEAN = ["✨", "⚪"];               /* sparkles, white circle */
+  var GAP = 21, STEP = 19, FALL = 700;
+  var box = $("tmItems"), go = $("tmGo"), again = $("tmReset"), done = $("tmDone");
+  var slots = [], drain = [], fill = [], items = [];
+  var minutes = recall("brushmin", "1") === "2" ? 2 : 1;
+  var state = "idle", acc = 0, t0 = 0, moved = 0, raf = 0, doneTimer = 0, lock = null, built = false;
+
+  /* the glass's left side, from the rim down to the neck (viewBox 200 x 300) */
+  var C = [[22, 16], [22, 110], [88, 118], [92, 150]];
+  function bez(t, i){ var u = 1 - t; return u*u*u*C[0][i] + 3*u*u*t*C[1][i] + 3*u*t*t*C[2][i] + t*t*t*C[3][i]; }
+  function halfWidth(y){
+    var lo = 0, hi = 1;
+    for (var k = 0; k < 40; k++){ var mid = (lo + hi) / 2; if (bez(mid, 1) < y) lo = mid; else hi = mid; }
+    return 100 - bez((lo + hi) / 2, 0);
+  }
+  function shuffle(a){
+    for (var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  /* places for the emoji: rows down the top bulb (the bottom bulb mirrors them).
+     The top empties from its surface down; the bottom fills from the floor up, middle first. */
+  function layout(){
+    for (var y = 30; y <= 140; y += STEP){
+      var room = halfWidth(y) - 12, n = room < 0 ? 0 : Math.floor(2 * room / GAP) + 1, row = [];
+      for (var k = 0; k < n; k++){ row.push(slots.length); slots.push({ x: 100 + (k - (n - 1) / 2) * GAP, y: y }); }
+      shuffle(row.slice()).forEach(function(i){ drain.push(i); });
+      row.sort(function(a, b){ return Math.abs(slots[a].x - 100) - Math.abs(slots[b].x - 100); })
+         .forEach(function(i){ fill.push(i); });
+    }
+  }
+
+  function put(el, x, y){ el.style.left = (x / 2) + "%"; el.style.top = (y / 3) + "%"; }
+  function total(){ return minutes * 60000; }
+  function show(ms){
+    var s = Math.max(0, Math.ceil(ms / 1000)), text = Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + s % 60;
+    if ($("tmLeft").textContent !== text) $("tmLeft").textContent = text;
+  }
+  function controls(){
+    go.textContent = state === "run" ? "⏸️ Pause" : (state === "pause" ? "▶️ Resume" : "▶️ Start");
+    again.hidden = state === "idle";
+    [].forEach.call($("tmLen").children, function(b){
+      b.disabled = state === "run" || state === "pause";
+      b.setAttribute("aria-pressed", +b.dataset.min === minutes ? "true" : "false");
+    });
+  }
+
+  /* a fresh glass: all germs and poo, nearly half of them poo */
+  function reset(){
+    if (!slots.length) layout();
+    cancelAnimationFrame(raf); raf = 0;
+    clearTimeout(doneTimer);
+    holdScreen(false);
+    box.textContent = "";
+    var poo = Math.round(slots.length * 0.45), kinds = shuffle(slots.map(function(_, i){ return i < poo ? 1 : 0; }));
+    items = slots.map(function(s, i){
+      var el = document.createElement("span");
+      el.textContent = DIRTY[kinds[i]];
+      put(el, s.x, s.y);
+      box.appendChild(el);
+      return el;
+    });
+    state = "idle"; acc = 0; moved = 0;
+    done.classList.remove("show");
+    show(total());
+    controls();
+  }
+
+  /* one leaves the top, falls through the neck and lands clean in the bottom */
+  function drop(k){
+    var from = items[drain[k]], to = slots[fill[k]], x = 200 - to.x, y = 300 - to.y;
+    var clean = CLEAN[Math.random() < 0.5 ? 0 : 1], el = document.createElement("span");
+    from.classList.add("gone");
+    el.textContent = from.textContent;
+    put(el, x, y);
+    box.appendChild(el);
+    if (smooth && el.animate){
+      var u = $("tmGlass").clientWidth / 200;
+      el.animate([
+        { transform: "translate(-50%,-50%) translate(" + ((100 - x) * u).toFixed(1) + "px," + ((150 - y) * u).toFixed(1) + "px) scale(.5)" },
+        { transform: "translate(-50%,-50%) scale(1)" }
+      ], { duration: FALL, easing: "cubic-bezier(.5,0,.9,.55)" });
+      setTimeout(function(){ el.textContent = clean; }, FALL * 0.3);   /* clean by the time it's through the neck */
+    } else el.textContent = clean;
+  }
+
+  function loop(){
+    raf = 0;
+    if (state !== "run") return;
+    var gone = acc + (performance.now() - t0), n = slots.length;
+    var due = Math.min(n, Math.floor(gone * n / total()));
+    while (moved < due) drop(moved++);
+    show(total() - gone);
+    if (gone >= total()){ finish(); return; }
+    raf = requestAnimationFrame(loop);
+  }
+
+  function start(){
+    if (state === "done") reset();
+    if (state !== "idle" && state !== "pause") return;
+    state = "run"; t0 = performance.now();
+    holdScreen(true);
+    controls();
+    raf = requestAnimationFrame(loop);
+  }
+  function pause(){
+    if (state !== "run") return;
+    acc += performance.now() - t0;
+    state = "pause";
+    cancelAnimationFrame(raf); raf = 0;
+    holdScreen(false);
+    controls();
+  }
+  function toggle(){ if (state === "run") pause(); else start(); }
+
+  function finish(){
+    state = "done";
+    show(0);
+    holdScreen(false);
+    controls();
+    doneTimer = setTimeout(function(){             /* once the last one has landed */
+      if (state !== "done") return;
+      done.classList.add("show");
+      if (synth){ try{ synth.cancel(); synth.speak(utter("Well done, Evalyn!")); }catch(e){} }
+    }, FALL + 150);
+  }
+
+  /* keep the screen on while it runs, so it can sit by the sink */
+  function holdScreen(on){
+    if (on){
+      if (lock || !navigator.wakeLock || !navigator.wakeLock.request) return;
+      navigator.wakeLock.request("screen").then(function(l){
+        if (state !== "run"){ l.release(); return; }
+        lock = l;
+        l.addEventListener("release", function(){ if (lock === l) lock = null; });
+      }, function(){});
+    } else if (lock){
+      var l = lock; lock = null;
+      l.release().catch(function(){});
+    }
+  }
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden && state === "run") holdScreen(true); });
+
+  go.addEventListener("click", toggle);
+  again.addEventListener("click", reset);
+  done.addEventListener("click", reset);
+  $("tmAgain").addEventListener("click", function(e){ e.stopPropagation(); reset(); });
+  [].forEach.call($("tmLen").children, function(b){
+    b.addEventListener("click", function(){
+      if (state === "run" || state === "pause") return;
+      minutes = +b.dataset.min;
+      store("brushmin", minutes);
+      reset();
+    });
+  });
+
+  function activate(on){
+    if (on){ if (!built){ reset(); built = true; } return; }
+    pause();                                      /* leaving the tab pauses it */
+  }
+
+  return { activate: activate, toggle: toggle, reset: reset, state: function(){ return state; } };
+})();
+
+/* ---------------- Reading | Maths | Words | Bedtime | Timers ---------------- */
 
 var mode = "reading";
 
 function setMode(m){
-  mode = (m === "maths" || m === "words" || m === "bedtime") ? m : "reading";
+  mode = (m === "maths" || m === "words" || m === "bedtime" || m === "timers") ? m : "reading";
   document.body.classList.toggle("maths", mode === "maths");
   document.body.classList.toggle("words", mode === "words");
   document.body.classList.toggle("bedtime", mode === "bedtime");
+  document.body.classList.toggle("timers", mode === "timers");
   $("modeReading").setAttribute("aria-pressed", mode === "reading" ? "true" : "false");
   $("modeMaths").setAttribute("aria-pressed", mode === "maths" ? "true" : "false");
   $("modeWords").setAttribute("aria-pressed", mode === "words" ? "true" : "false");
   $("modeBedtime").setAttribute("aria-pressed", mode === "bedtime" ? "true" : "false");
+  $("modeTimers").setAttribute("aria-pressed", mode === "timers" ? "true" : "false");
   stopAll(); clearWord(); setLive(-1);
   setSheet(false);
   if (mode === "maths" && !M.nums.length) newSum();
   Words.activate(mode === "words");
   Bedtime.activate(mode === "bedtime");
+  Timers.activate(mode === "timers");
   window.scrollTo(0, 0);
   store("mode", mode);
 }
@@ -2348,6 +2668,7 @@ $("modeReading").addEventListener("click", function(){ setMode("reading"); });
 $("modeMaths").addEventListener("click", function(){ setMode("maths"); });
 $("modeWords").addEventListener("click", function(){ setMode("words"); });
 $("modeBedtime").addEventListener("click", function(){ setMode("bedtime"); });
+$("modeTimers").addEventListener("click", function(){ setMode("timers"); });
 
 /* editor */
 $("edit").addEventListener("click", function(){
@@ -2394,6 +2715,13 @@ window.addEventListener("keydown", function(e){
     if (e.key === "+" || e.key === "="){ e.preventDefault(); Words.zoomBy(1.25); return; }
     if (e.key === "-" || e.key === "_"){ e.preventDefault(); Words.zoomBy(0.8); return; }
     if (e.key === "Escape" && Words.cardOpen()){ Words.closeCard(); return; }
+  }
+
+  /* timers: Space or Enter starts and pauses, Esc closes the well done */
+  if (mode === "timers" && !sheetOpen() && !e.metaKey && !e.ctrlKey && !e.altKey){
+    var onCtl = e.target.closest && e.target.closest("button, select, a") && e.target.id !== "tmGo";
+    if (!onCtl && (e.key === "Enter" || e.code === "Space")){ e.preventDefault(); Timers.toggle(); return; }
+    if (e.key === "Escape" && Timers.state() === "done"){ Timers.reset(); return; }
   }
 
   if (e.code === "Space"){ e.preventDefault(); if (mode === "reading") play(); }
