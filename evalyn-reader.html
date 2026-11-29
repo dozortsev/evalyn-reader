@@ -532,12 +532,14 @@ body.words .reading-only{ display: none !important; }
 }
 #globe.grabbing{ cursor: grabbing; }
 
-/* the picked word, big and clear in the middle, to copy onto paper */
+/* the picked word, big and clear in the middle, with its tracing letters
+   underneath to copy onto paper, clear of the top bar and of Random */
 #wordCard{
   position: absolute; inset: 0;
   z-index: 2;
-  display: flex; align-items: center; justify-content: center;
-  padding: 24px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(8px, 2.2vh, 22px);
+  padding: calc(env(safe-area-inset-top,0px) + 58px) 12px calc(env(safe-area-inset-bottom,0px) + clamp(18px, 4vh, 40px) + 68px);
   background: var(--veil);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
@@ -556,6 +558,32 @@ body.words .reading-only{ display: none !important; }
   transform-origin: 50% 50%;
   transition: transform .6s cubic-bezier(.2,.9,.25,1);
 }
+#wordTrace, #wordCase{ opacity: 0; transition: opacity .3s ease; }
+#wordCard.show #wordTrace, #wordCard.show #wordCase{ opacity: 1; transition: opacity .4s ease .3s; }
+#wordTrace svg{ display: block; overflow: visible; }
+.tr-o, .tr-i, .tr-d{ fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tr-o{ stroke: var(--ink); }
+.tr-i{ stroke: var(--bg); }
+.tr-d{ stroke: var(--ink-soft); }
+.tr-m .ar{ fill: var(--ink-soft); }
+.tr-m circle{ fill: var(--band); }
+.tr-m text{ fill: var(--band-ink); font-family: "Lexend", sans-serif; font-weight: 700; text-anchor: middle; }
+
+/* Original | Lowercase | Uppercase */
+#wordCase{
+  display: inline-flex; gap: 2px; padding: 3px;
+  border-radius: 999px; background: var(--track);
+  cursor: default;
+}
+#wordCase button{
+  border: 0; border-radius: 999px; background: transparent;
+  padding: 8px clamp(8px, 2.6vw, 14px);
+  font-size: min(14px, 3.6vw); font-weight: 600; line-height: 1.2; white-space: nowrap;
+  color: var(--ink-soft);
+  touch-action: manipulation;
+}
+#wordCase button:hover{ background: var(--hover); color: var(--ink); }
+#wordCase button[aria-pressed="true"]{ background: var(--ink); color: var(--bg); }
 
 /* Random: hidden while the globe spins, and for a few seconds after */
 #wordRandom{
@@ -830,7 +858,15 @@ body.timers .reading-only{ display: none !important; }
 
 <main id="words" aria-label="Words">
   <canvas id="globe" role="img" aria-label="A globe of words. Drag to spin it, pinch to zoom, tap a word to see it big."></canvas>
-  <div id="wordCard" aria-live="polite"><div id="wordBig"></div></div>
+  <div id="wordCard">
+    <div id="wordBig" aria-live="polite"></div>
+    <div id="wordTrace"></div>
+    <div id="wordCase" role="group" aria-label="Letters">
+      <button data-case="original" aria-pressed="true">Original</button>
+      <button data-case="lower" aria-pressed="false">Lowercase &#x1F521;</button>
+      <button data-case="upper" aria-pressed="false">Uppercase &#x1F520;</button>
+    </div>
+  </div>
   <button id="wordRandom">&#x1F3B2; Random</button>
 </main>
 
@@ -1670,6 +1706,158 @@ $("pad").addEventListener("click", function(e){
   });
 })();
 
+/* ---------------- tracing letters: a word to copy onto paper ---------------- */
+
+/* Each letter is drawn the way a pen goes, in plain print to match the word
+   above it: a hollow outline, a dashed line down the middle, arrows for the
+   way to go, and a dot where to start (numbered when there's more than one
+   line to draw). Letter units: capitals and tall letters from 0 to 100, small
+   letters from 45 to 100, tails down to 140. */
+var Trace = (function(){
+  var G = {  /* w: width, y: top and bottom; s: the strokes in order, each with its path d,
+        start p [x, y, heading], arrows a [x, y, heading] and dot (the dot of i and j) */
+    "a": {"w":54.99,"y":[45.0,100.0],"s":[{"d":"M48.56 54.82 A27.5 27.5 0 0 0 1.65 81.91 A27.5 27.5 0 0 0 54.99 72.5 L54.99 45 L54.99 100","p":[48.56,54.82,-134.5],"a":[[0.01,72.88,89.6],[54.99,100.0,90.0]],"dot":false}]},
+    "b": {"w":54.99,"y":[0,100.0],"s":[{"d":"M0 0 L0 100 L0 72.5 A27.5 27.5 0 0 1 52.91 61.98 A27.5 27.5 0 0 1 8.05 91.95","p":[0,0,90.0],"a":[[0.0,55.0,90.0],[28.15,45.01,2.4],[8.05,91.95,-136.5]],"dot":false}]},
+    "c": {"w":48.57,"y":[45.01,99.99],"s":[{"d":"M48.57 54.82 A27.5 27.5 0 0 0 0 72.5 A27.5 27.5 0 0 0 48.57 90.18","p":[48.57,54.82,-134.6],"a":[[0.0,72.5,91.5],[48.57,90.18,-48.5]],"dot":false}]},
+    "d": {"w":54.99,"y":[0.0,100.0],"s":[{"d":"M48.56 54.82 A27.5 27.5 0 0 0 1.65 81.91 A27.5 27.5 0 0 0 54.99 72.5 L54.99 0 L54.99 100","p":[48.56,54.82,-134.5],"a":[[0.01,72.88,89.6],[54.99,100.0,90.0]],"dot":false}]},
+    "e": {"w":55.0,"y":[45.0,99.99],"s":[{"d":"M0 72.5 L55 72.5 A27.5 27.5 0 0 0 1.66 63.09 A27.5 27.5 0 0 0 48.57 90.18","p":[0,72.5,0.0],"a":[[27.5,72.5,0.0],[27.69,45.01,-179.1],[48.57,90.18,-48.5]],"dot":false}]},
+    "f": {"w":48.31,"y":[2.0,100.0],"s":[{"d":"M48.31 12.39 A18 18 0 0 0 14 20 L14 100","p":[48.31,12.39,-121.1],"a":[[14.0,100.0,90.0]],"dot":false},{"d":"M0 45 L36 45","p":[0,45,0.0],"a":[[36.0,45.0,0.0]],"dot":false}]},
+    "g": {"w":54.99,"y":[45.0,137.0],"s":[{"d":"M48.56 54.82 A27.5 27.5 0 0 0 1.65 81.91 A27.5 27.5 0 0 0 54.99 72.5 L54.99 45 L54.99 115 A22 22 0 0 1 12.32 122.52","p":[48.56,54.82,-134.5],"a":[[0.01,72.88,89.6],[12.32,122.52,-111.5]],"dot":false}]},
+    "h": {"w":48.0,"y":[0,100.0],"s":[{"d":"M0 0 L0 100 L0 69 A24 24 0 0 1 24 45 A24 24 0 0 1 48 69 L48 100","p":[0,0,90.0],"a":[[0.0,55.0,90.0],[24.0,45.0,1.5],[48.0,100.0,90.0]],"dot":false}]},
+    "i": {"w":0,"y":[21,100.0],"s":[{"d":"M0 45 L0 100","p":[0,45,90.0],"a":[[0.0,100.0,90.0]],"dot":false},{"d":"M0 21 l0 .01","p":[0,21,0.0],"a":[],"dot":true}]},
+    "j": {"w":34.91,"y":[21,130.0],"s":[{"d":"M34.91 45 L34.91 112 A18 18 0 0 1 0 118.16","p":[34.91,45,90.0],"a":[[0.0,118.16,-111.5]],"dot":false},{"d":"M34.91 21 l0 0.01","p":[34.91,21,0.0],"a":[],"dot":true}]},
+    "k": {"w":44.0,"y":[0,100.0],"s":[{"d":"M0 0 L0 100","p":[0,0,90.0],"a":[[0.0,100.0,90.0]],"dot":false},{"d":"M42 45 L1 74 L44 100","p":[42,45,144.7],"a":[[44.0,100.0,31.2]],"dot":false}]},
+    "l": {"w":0,"y":[0,100.0],"s":[{"d":"M0 0 L0 100","p":[0,0,90.0],"a":[[0.0,100.0,90.0]],"dot":false}]},
+    "m": {"w":76.0,"y":[45,100.0],"s":[{"d":"M0 45 L0 100 L0 64 A19 19 0 0 1 19 45 A19 19 0 0 1 38 64 L38 100 L38 64 A19 19 0 0 1 57 45 A19 19 0 0 1 76 64 L76 100","p":[0,45,90.0],"a":[[0.0,78.0,90.0],[19.0,45.0,-1.5],[57.0,45.0,-1.5],[76.0,100.0,90.0]],"dot":false}]},
+    "n": {"w":48.0,"y":[45,100.0],"s":[{"d":"M0 45 L0 100 L0 69 A24 24 0 0 1 24 45 A24 24 0 0 1 48 69 L48 100","p":[0,45,90.0],"a":[[0.0,78.0,90.0],[24.0,45.0,1.5],[48.0,100.0,90.0]],"dot":false}]},
+    "o": {"w":55.0,"y":[45.0,100.0],"s":[{"d":"M34.62 45.94 A27.5 27.5 0 0 0 0.94 79.62 A27.5 27.5 0 0 0 46.95 91.95 A27.5 27.5 0 0 0 34.62 45.94","p":[34.62,45.94,-169.5],"a":[[7.66,53.47,133.5],[40.49,96.73,-28.5]],"dot":false}]},
+    "p": {"w":54.99,"y":[45,140.0],"s":[{"d":"M0 45 L0 140 L0 72.5 A27.5 27.5 0 0 1 52.91 61.98 A27.5 27.5 0 0 1 8.05 91.95","p":[0,45,90.0],"a":[[0.0,92.5,90.0],[28.15,45.01,2.4],[8.05,91.95,-136.5]],"dot":false}]},
+    "q": {"w":54.99,"y":[45.0,140.0],"s":[{"d":"M48.56 54.82 A27.5 27.5 0 0 0 1.65 81.91 A27.5 27.5 0 0 0 54.99 72.5 L54.99 45 L54.99 140","p":[48.56,54.82,-134.5],"a":[[0.01,72.88,89.6],[54.99,140.0,90.0]],"dot":false}]},
+    "r": {"w":39.43,"y":[45,100.0],"s":[{"d":"M0 45 L0 100 L0 69 A24 24 0 0 1 39.43 50.61","p":[0,45,90.0],"a":[[0.0,78.0,90.0],[39.43,50.61,38.5]],"dot":false}]},
+    "s": {"w":43.84,"y":[45.0,100.0],"s":[{"d":"M38.98 52.94 A20 13.75 0 0 0 3.98 51.36 A20 13.75 0 0 0 20.85 72.5 A23 13.75 0 0 1 40.25 93.64 A23 13.75 0 0 1 0 92.06","p":[38.97,52.94,-131.3],"a":[[21.4,45.01,-178.5],[-0.0,92.06,-129.9]],"dot":false}]},
+    "t": {"w":43.86,"y":[18,100.0],"s":[{"d":"M14 18 L14 84 A16 16 0 0 0 43.86 92","p":[14,18,90.0],"a":[[43.86,92.0,-58.5]],"dot":false},{"d":"M0 45 L34 45","p":[0,45,0.0],"a":[[34.0,45.0,0.0]],"dot":false}]},
+    "u": {"w":48.0,"y":[45,100.0],"s":[{"d":"M0 45 L0 76 A24 24 0 0 0 24 100 A24 24 0 0 0 48 76 L48 45 L48 100","p":[0,45,90.0],"a":[[24.0,100.0,-1.5],[48.0,100.0,90.0]],"dot":false}]},
+    "v": {"w":48.0,"y":[45,100.0],"s":[{"d":"M0 45 L24 100 L48 45","p":[0,45,66.4],"a":[[12.0,72.5,66.4],[48.0,45.0,-66.4]],"dot":false}]},
+    "w": {"w":72.0,"y":[45,100.0],"s":[{"d":"M0 45 L18 100 L36 45 L54 100 L72 45","p":[0,45,71.9],"a":[[9.0,72.5,71.9],[72.0,45.0,-71.9]],"dot":false}]},
+    "x": {"w":46.0,"y":[45,100.0],"s":[{"d":"M0 45 L46 100","p":[0,45,50.1],"a":[[46.0,100.0,50.1]],"dot":false},{"d":"M46 45 L0 100","p":[46,45,129.9],"a":[[0.0,100.0,129.9]],"dot":false}]},
+    "y": {"w":50,"y":[45,140.0],"s":[{"d":"M0 45 L25 100","p":[0,45,65.6],"a":[[25.0,100.0,65.6]],"dot":false},{"d":"M50 45 L6.82 140","p":[50,45,114.4],"a":[[6.82,140.0,114.4]],"dot":false}]},
+    "z": {"w":46.0,"y":[45,100.0],"s":[{"d":"M0 45 L46 45 L0 100 L46 100","p":[0,45,0.0],"a":[[46.0,100.0,0.0]],"dot":false}]},
+    "A": {"w":64.0,"y":[0,100.0],"s":[{"d":"M32 0 L0 100","p":[32.0,0,107.7],"a":[[0.0,100.0,107.7]],"dot":false},{"d":"M32 0 L64 100","p":[32.0,0,72.3],"a":[[64.0,100.0,72.3]],"dot":false},{"d":"M11.2 65 L52.8 65","p":[11.2,65,0.0],"a":[[52.8,65.0,0.0]],"dot":false}]},
+    "B": {"w":56.5,"y":[0,100.0],"s":[{"d":"M0 0 L0 100","p":[0,0,90.0],"a":[[0.0,100.0,90.0]],"dot":false},{"d":"M0 0 L26 0 A23.5 23.5 0 0 1 49.5 23.5 A23.5 23.5 0 0 1 26 47 L0 47","p":[0,0,0.0],"a":[[49.5,23.5,88.5],[0.0,47.0,180.0]],"dot":false},{"d":"M0 47 L30 47 A26.5 26.5 0 0 1 56.5 73.5 A26.5 26.5 0 0 1 30 100 L0 100","p":[0,47,0.0],"a":[[56.5,73.5,91.5],[0.0,100.0,180.0]],"dot":false}]},
+    "C": {"w":81.24,"y":[0.01,99.99],"s":[{"d":"M81.24 17.86 A46 50 0 0 0 0 50 A46 50 0 0 0 81.24 82.14","p":[81.24,17.86,-130.7],"a":[[0.0,50.0,88.6],[81.24,82.14,-50.8]],"dot":false}]},
+    "D": {"w":68.0,"y":[0,100.0],"s":[{"d":"M0 0 L0 100","p":[0,0,90.0],"a":[[0.0,100.0,90.0]],"dot":false},{"d":"M0 0 L24 0 A44 50 0 0 1 68 50 A44 50 0 0 1 24 100 L0 100","p":[0,0,0.0],"a":[[68.0,50.0,88.7],[0.0,100.0,180.0]],"dot":false}]},
+    "E": {"w":50.0,"y":[0,100.0],"s":[{"d":"M0 0 L0 100","p":[0,0,90.0],"a":[[0.0,100.0,90.0]],"dot":false},{"d":"M0 0 L50 0","p":[0,0,0.0],"a":[[50.0,0.0,0.0]],"dot":false},{"d":"M0 50 L44 50","p":[0,50,0.0],"a":[[44.0,50.0,0.0]],"dot":false},{"d":"M0 100 L50 100","p":[0,100,0.0],"a":[[50.0,100.0,0.0]],"dot":false}]},
+    "F": {"w":50.0,"y":[0,100.0],"s":[{"d":"M0 0 L0 100","p":[0,0,90.0],"a":[[0.0,100.0,90.0]],"dot":false},{"d":"M0 0 L50 0","p":[0,0,0.0],"a":[[50.0,0.0,0.0]],"dot":false},{"d":"M0 50 L44 50","p":[0,50,0.0],"a":[[44.0,50.0,0.0]],"dot":false}]},
+    "G": {"w":91.99,"y":[0.01,100.0],"s":[{"d":"M81.23 17.86 A46 50 0 0 0 2.76 67.1 A46 50 0 0 0 91.99 50","p":[81.23,17.86,-130.6],"a":[[0.14,53.89,86.9],[91.99,50.0,-88.6]],"dot":false},{"d":"M55.99 50 L91.99 50","p":[55.99,50,0.0],"a":[[91.99,50.0,0.0]],"dot":false}]},
+    "H": {"w":64,"y":[0,100.0],"s":[{"d":"M0 0 L0 100","p":[0,0,90.0],"a":[[0.0,100.0,90.0]],"dot":false},{"d":"M64 0 L64 100","p":[64,0,90.0],"a":[[64.0,100.0,90.0]],"dot":false},{"d":"M0 50 L64 50","p":[0,50,0.0],"a":[[64.0,50.0,0.0]],"dot":false}]},
+    "I": {"w":36.0,"y":[0,100.0],"s":[{"d":"M18 0 L18 100","p":[18,0,90.0],"a":[[18.0,100.0,90.0]],"dot":false},{"d":"M0 0 L36 0","p":[0,0,0.0],"a":[[36.0,0.0,0.0]],"dot":false},{"d":"M0 100 L36 100","p":[0,100,0.0],"a":[[36.0,100.0,0.0]],"dot":false}]},
+    "J": {"w":39.32,"y":[0,100.0],"s":[{"d":"M39.32 0 L39.32 80 A20 20 0 0 1 0 85.18","p":[39.32,0,90.0],"a":[[0.0,85.18,-106.5]],"dot":false}]},
+    "K": {"w":58.0,"y":[0,100.0],"s":[{"d":"M0 0 L0 100","p":[0,0,90.0],"a":[[0.0,100.0,90.0]],"dot":false},{"d":"M56 0 L0 60","p":[56,0,133.0],"a":[[0.0,60.0,133.0]],"dot":false},{"d":"M20 38.57 L58 100","p":[20,38.57,58.3],"a":[[58.0,100.0,58.3]],"dot":false}]},
+    "L": {"w":48.0,"y":[0,100.0],"s":[{"d":"M0 0 L0 100 L48 100","p":[0,0,90.0],"a":[[0.0,50.0,90.0],[48.0,100.0,0.0]],"dot":false}]},
+    "M": {"w":76.0,"y":[0,100.0],"s":[{"d":"M0 0 L0 100","p":[0,0,90.0],"a":[[0.0,100.0,90.0]],"dot":false},{"d":"M0 0 L38 76 L76 0 L76 100","p":[0,0,63.4],"a":[[76.0,100.0,90.0]],"dot":false}]},
+    "N": {"w":64.0,"y":[0,100.0],"s":[{"d":"M0 0 L0 100","p":[0,0,90.0],"a":[[0.0,100.0,90.0]],"dot":false},{"d":"M0 0 L64 100 L64 0","p":[0,0,57.4],"a":[[32.0,50.0,57.4],[64.0,0.0,-90.0]],"dot":false}]},
+    "O": {"w":96.0,"y":[0.0,100.0],"s":[{"d":"M60.42 1.7 A48 50 0 0 0 1.64 62.94 A48 50 0 0 0 81.94 85.36 A48 50 0 0 0 60.42 1.7","p":[60.42,1.7,-167.5],"a":[[12.86,15.96,132.3],[71.26,93.72,-29.5]],"dot":false}]},
+    "P": {"w":52.0,"y":[0,100.0],"s":[{"d":"M0 0 L0 100","p":[0,0,90.0],"a":[[0.0,100.0,90.0]],"dot":false},{"d":"M0 0 L26 0 A26 26 0 0 1 52 26 A26 26 0 0 1 26 52 L0 52","p":[0,0,0.0],"a":[[52.0,26.0,88.5],[0.0,52.0,180.0]],"dot":false}]},
+    "Q": {"w":96.0,"y":[0.0,104.0],"s":[{"d":"M60.42 1.7 A48 50 0 0 0 1.64 62.94 A48 50 0 0 0 81.94 85.36 A48 50 0 0 0 60.42 1.7","p":[60.42,1.7,-167.5],"a":[[12.86,15.96,132.3],[71.26,93.72,-29.5]],"dot":false},{"d":"M60 70 L92 104","p":[60.0,70,46.7],"a":[[92.0,104.0,46.7]],"dot":false}]},
+    "R": {"w":60.0,"y":[0,100.0],"s":[{"d":"M0 0 L0 100","p":[0,0,90.0],"a":[[0.0,100.0,90.0]],"dot":false},{"d":"M0 0 L26 0 A26 26 0 0 1 52 26 A26 26 0 0 1 26 52 L0 52","p":[0,0,0.0],"a":[[52.0,26.0,88.5],[0.0,52.0,180.0]],"dot":false},{"d":"M22 52 L60 100","p":[22,52,51.6],"a":[[60.0,100.0,51.6]],"dot":false}]},
+    "S": {"w":70.98,"y":[0.0,100.0],"s":[{"d":"M64.8 14.43 A34 25 0 0 0 5.31 11.57 A34 25 0 0 0 33.99 50 A37 25 0 0 1 65.2 88.43 A37 25 0 0 1 0.46 85.57","p":[64.81,14.43,-127.7],"a":[[34.68,0.01,-178.4],[0.46,85.57,-126.5]],"dot":false}]},
+    "T": {"w":64.0,"y":[0,100.0],"s":[{"d":"M32 0 L32 100","p":[32,0,90.0],"a":[[32.0,100.0,90.0]],"dot":false},{"d":"M0 0 L64 0","p":[0,0,0.0],"a":[[64.0,0.0,0.0]],"dot":false}]},
+    "U": {"w":64.0,"y":[0,100.0],"s":[{"d":"M0 0 L0 68 A32 32 0 0 0 32 100 A32 32 0 0 0 64 68 L64 0","p":[0,0,90.0],"a":[[32.0,100.0,1.5],[64.0,0.0,-90.0]],"dot":false}]},
+    "V": {"w":68.0,"y":[0,100.0],"s":[{"d":"M0 0 L34 100 L68 0","p":[0,0,71.2],"a":[[17.0,50.0,71.2],[68.0,0.0,-71.2]],"dot":false}]},
+    "W": {"w":88.0,"y":[0,100.0],"s":[{"d":"M0 0 L22 100 L44 0 L66 100 L88 0","p":[0,0,77.6],"a":[[11.0,50.0,77.6],[88.0,0.0,-77.6]],"dot":false}]},
+    "X": {"w":62.0,"y":[0,100.0],"s":[{"d":"M0 0 L62 100","p":[0,0,58.2],"a":[[62.0,100.0,58.2]],"dot":false},{"d":"M62 0 L0 100","p":[62,0,121.8],"a":[[0.0,100.0,121.8]],"dot":false}]},
+    "Y": {"w":64,"y":[0,100.0],"s":[{"d":"M0 0 L32 50","p":[0,0,57.4],"a":[[32.0,50.0,57.4]],"dot":false},{"d":"M64 0 L32 50 L32 100","p":[64,0,122.6],"a":[[32.0,100.0,90.0]],"dot":false}]},
+    "Z": {"w":60.0,"y":[0,100.0],"s":[{"d":"M0 0 L60 0 L0 100 L60 100","p":[0,0,0.0],"a":[[60.0,100.0,0.0]],"dot":false}]}
+  };
+  var T = 18;            /* how thick the letters are */
+  var GAP = 30;          /* space between letters, on top of their own widths */
+  var SPACE = 48;        /* a space between words */
+  var TOP = -T / 2 - 9, BOT = 140 + T / 2 + 6;   /* every word the same height: capitals to tails */
+  var PAD = T / 2 + 9, ROWGAP = 10;
+
+  function r2(v){ return Math.round(v * 100) / 100; }
+
+  /* lays the word out: each letter's place along the line */
+  function line(word){
+    var x = 0, prev = "", at = [];
+    word.split("").forEach(function(c){
+      if (c === " "){ x += SPACE; prev = " "; return; }
+      if (prev && prev !== " ") x += GAP;
+      at.push([c, x]);
+      x += G[c] ? G[c].w : SPACE * 0.5;
+      prev = c;
+    });
+    return { at: at, w: x };
+  }
+
+  /* one line, or two split at the space nearest the middle (for "Hong Kong") */
+  function rows(word, split){
+    var at = -1, mid = (word.length - 1) / 2;
+    if (split) for (var i = 0; i < word.length; i++)
+      if (word.charAt(i) === " " && (at < 0 || Math.abs(i - mid) < Math.abs(at - mid))) at = i;
+    return at < 0 ? [word] : [word.slice(0, at), word.slice(at + 1)];
+  }
+
+  /* the drawing's size, in letter units */
+  function box(word, split){
+    var r = rows(word, split), w = 0;
+    r.forEach(function(t){ w = Math.max(w, line(t).w); });
+    return [w + 2 * PAD, r.length * (BOT - TOP) + (r.length - 1) * ROWGAP];
+  }
+
+  /* k: screen pixels per letter unit, so dots, numbers and lines stay readable when small */
+  function svg(word, k, split){
+    k = k || 1;
+    var edge = Math.min(Math.max(1.4, k * 1.15), 3.2) / k;
+    var dash = Math.min(Math.max(1.3, k * 0.95), 2.6) / k;
+    /* dots and arrows grow a little when the word is small, but never swamp the letters;
+       numbers only where they're big enough to read */
+    var dotR = Math.max(6.6, Math.min(7 / k, 10.5)), ar = Math.max(7.2, Math.min(6.5 / k, 10.8));
+    var numbered = dotR * k >= 6;
+    var bx = box(word, split), out = "", dsh = "", mk = "";
+
+    rows(word, split).forEach(function(text, row){
+      var L = line(text), t = '<g transform="translate(' + r2((bx[0] - 2 * PAD - L.w) / 2) + ' ' + r2(row * (BOT - TOP + ROWGAP)) + ')">';
+      out += t; dsh += t; mk += t;
+      L.at.forEach(function(p){ letter(G[p[0]], p[1]); });
+      out += '</g>'; dsh += '</g>'; mk += '</g>';
+    });
+
+    function letter(g, x){
+      if (!g) return;
+      var tr = '<g transform="translate(' + r2(x) + ' 0)">', a = tr, b = tr, dots = [], many = numbered && g.s.length > 1;
+      g.s.forEach(function(s, n){
+        a += '<path d="' + s.d + '"/>';
+        if (!s.dot) b += '<path d="' + s.d + '"/>';
+        s.a.forEach(function(q){
+          mk += '<path class="ar" d="M0 0L' + r2(-ar) + ' ' + r2(-ar * 0.6) + 'L' + r2(-ar * 0.72) + ' 0L' + r2(-ar) + ' ' + r2(ar * 0.6) +
+                'Z" transform="translate(' + r2(x + q[0]) + ' ' + r2(q[1]) + ') rotate(' + q[2] + ')"/>';
+        });
+        var px = s.p[0], py = s.p[1];
+        dots.forEach(function(o){   /* two lines that start at the same place: numbers side by side */
+          if (Math.hypot(o[0] - px, o[1] - py) < dotR * 1.6){
+            var h = s.p[2] * Math.PI / 180;
+            px = o[0] + Math.cos(h) * dotR * 2.1; py = o[1] + Math.sin(h) * dotR * 2.1;
+          }
+        });
+        dots.push([px, py]);
+        mk += '<circle cx="' + r2(x + px) + '" cy="' + r2(py) + '" r="' + r2(many ? dotR : dotR * 0.8) + '"/>';
+        if (many) mk += '<text x="' + r2(x + px) + '" y="' + r2(py + dotR * 0.37) + '" font-size="' + r2(dotR * 1.08) + '">' + (n + 1) + '</text>';
+      });
+      out += a + '</g>'; dsh += b + '</g>';
+    }
+
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + r2(-PAD) + ' ' + r2(TOP) + ' ' + r2(bx[0]) + ' ' + r2(bx[1]) +
+      '" width="' + r2(bx[0] * k) + '" height="' + r2(bx[1] * k) + '" aria-hidden="true">' +
+      '<g class="tr-o" stroke-width="' + T + '">' + out + '</g>' +
+      '<g class="tr-i" stroke-width="' + r2(T - 2 * edge) + '">' + out + '</g>' +
+      '<g class="tr-d" stroke-width="' + r2(dash) + '" stroke-dasharray="' + r2(Math.max(5, 4 / k)) + ' ' + r2(Math.max(4.5, 3.5 / k)) + '">' + dsh + '</g>' +
+      '<g class="tr-m">' + mk + '</g></svg>';
+  }
+
+  return { svg: svg, box: box, has: function(c){ return !!G[c]; } };
+})();
+
 /* ---------------- words: a globe of words ---------------- */
 
 /* The word pool. Paste in any comma-separated list, as long or as short as
@@ -1707,6 +1895,7 @@ var WORDS = (function(){
 
 var Words = (function(){
   var canvas = $("globe"), card = $("wordCard"), big = $("wordBig"), btn = $("wordRandom");
+  var trace = $("wordTrace"), cases = $("wordCase");
   var ctx = canvas.getContext("2d");
   var N = WORDS.length, TAU = Math.PI * 2;
   var GW = WORDS;            /* the words in globe order: GW[i] sits on point i (set by arrange) */
@@ -2063,10 +2252,50 @@ var Words = (function(){
 
   /* ---- the big word ---- */
 
-  function openCard(i, x, y, fs){
-    var size = Math.max(28, Math.min(240, H * 0.3, (Math.min(W, 1400) - 48) / Math.max(EM[i], 1)));
-    big.textContent = GW[i];
+  /* the word as it's written, or all small letters, or all capitals */
+  var lettering = recall("wordcase", "original"), cardIdx = -1;
+  if (lettering !== "lower" && lettering !== "upper") lettering = "original";
+  function cased(w){ return lettering === "lower" ? w.toLowerCase() : (lettering === "upper" ? w.toUpperCase() : w); }
+  function showCase(){
+    [].forEach.call(cases.children, function(b){ b.setAttribute("aria-pressed", b.dataset.case === lettering ? "true" : "false"); });
+  }
+  showCase();
+  cases.addEventListener("click", function(e){ e.stopPropagation(); });
+  [].forEach.call(cases.children, function(b){
+    b.addEventListener("click", function(e){
+      e.stopPropagation();   /* a tap here changes the letters, it doesn't close the card */
+      lettering = b.dataset.case;
+      store("wordcase", lettering);
+      showCase();
+      if (cardOpen) fitCard();
+    });
+  });
+
+  /* the word and its tracing letters share the room between the top bar and
+     Random: the word on top, the tracing letters as big as they'll go below */
+  function fitCard(){
+    var text = cased(GW[cardIdx]);
+    var cs = getComputedStyle(card), gap = parseFloat(cs.rowGap) || 12;
+    var wide = Math.min(W, 1400) - 2 * parseFloat(cs.paddingLeft) - 8;
+    var tall = H - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - cases.offsetHeight - 2 * gap;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.font = "400 " + REF + "px Andika, Lexend, sans-serif";
+    var em = ctx.measureText(text).width / REF;
+    var size = Math.max(22, Math.min(200, tall * 0.3 / 1.25, wide / Math.max(em, 1)));
+    function scale(split){
+      var bx = Trace.box(text, split);
+      return Math.max(0.25, Math.min(3.2, wide / bx[0], (tall - size * 1.25) / bx[1]));
+    }
+    var k = scale(false), k2 = scale(true), split = k2 > k * 1.15;   /* "Hong Kong" on two lines when that's bigger */
+    big.textContent = text;
     big.style.fontSize = size.toFixed(1) + "px";
+    trace.innerHTML = Trace.svg(text, split ? k2 : k, split);
+    return size;
+  }
+
+  function openCard(i, x, y, fs){
+    cardIdx = i;
+    var size = fitCard();
     big.style.transition = "none";
     big.style.transform = "none";
     card.classList.add("show");
@@ -2327,7 +2556,12 @@ var Words = (function(){
     });
   });
 
-  window.addEventListener("resize", function(){ if (active){ resize(); request(); } });
+  window.addEventListener("resize", function(){
+    if (!active) return;
+    resize();
+    if (cardOpen) fitCard();
+    request();
+  });
 
   /* keyboard, for the Mac and the TV */
   function nudge(key){
