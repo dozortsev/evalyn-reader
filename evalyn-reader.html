@@ -539,7 +539,7 @@ body.words .reading-only{ display: none !important; }
   z-index: 2;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: clamp(8px, 2.2vh, 22px);
-  padding: calc(env(safe-area-inset-top,0px) + 58px) 12px calc(env(safe-area-inset-bottom,0px) + clamp(18px, 4vh, 40px) + 68px);
+  padding: calc(env(safe-area-inset-top,0px) + 58px) 12px calc(env(safe-area-inset-bottom,0px) + clamp(18px, 4vh, 40px) + 108px);
   background: var(--veil);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
@@ -569,16 +569,19 @@ body.words .reading-only{ display: none !important; }
 .tr-m circle{ fill: var(--band); }
 .tr-m text{ fill: var(--band-ink); font-family: "Lexend", sans-serif; font-weight: 700; text-anchor: middle; }
 
-/* Original | Lowercase | Uppercase */
+/* Original | Lowercase | Uppercase: small, just above Random */
 #wordCase{
-  display: inline-flex; gap: 2px; padding: 3px;
+  position: absolute; left: 50%;
+  bottom: calc(env(safe-area-inset-bottom,0px) + clamp(18px, 4vh, 40px) + 54px + 10px);
+  transform: translateX(-50%);
+  display: inline-flex; gap: 2px; padding: 2px;
   border-radius: 999px; background: var(--track);
   cursor: default;
 }
 #wordCase button{
   border: 0; border-radius: 999px; background: transparent;
-  padding: 8px clamp(8px, 2.6vw, 14px);
-  font-size: min(14px, 3.6vw); font-weight: 600; line-height: 1.2; white-space: nowrap;
+  padding: 5px clamp(7px, 2.2vw, 11px);
+  font-size: min(12px, 3.2vw); font-weight: 600; line-height: 1.2; white-space: nowrap;
   color: var(--ink-soft);
   touch-action: manipulation;
 }
@@ -1077,14 +1080,33 @@ function tokenize(text){
     sentences.push(s);
   });
 
+  /* the last sentence with words in it: an emoji or two after the last full
+     stop come out as a "sentence" of their own, but don't count as the end */
+  lastReal = sentences.length - 1;
+  while (lastReal > 0 && !hasWords.test(sentences[lastReal].text)) lastReal--;
+
   current = -1; liveSentence = -1;
   setLive(-1);
   showDone(false);
   updateCount();
 }
 
-/* the well done under the story, shown once she reaches the last sentence */
+/* the well done under the story: shown once she reaches the last sentence,
+   or once the page is scrolled down past the end of the story */
+var lastReal = -1, hasWords = /[A-Za-z0-9À-ɏЀ-ӿ]/;
+try{ hasWords = new RegExp("[\\p{L}\\p{N}]", "u"); }catch(e){}
 function showDone(on){ $("done").classList.toggle("show", !!on); }
+
+var doneCheck = 0;
+window.addEventListener("scroll", function(){
+  if (doneCheck) return;
+  doneCheck = requestAnimationFrame(function(){
+    doneCheck = 0;
+    var d = $("done");
+    if (!tokens.length || d.offsetParent === null || d.classList.contains("show")) return;   /* only while Reading shows */
+    if (d.getBoundingClientRect().top < window.innerHeight * 0.2) showDone(true);
+  });
+}, { passive: true });
 
 function updateCount(){
   var n = tokens.length;
@@ -1105,7 +1127,7 @@ function setLive(si){
   }
   tokens.forEach(function(t){ t.el.classList.toggle("live", t.sentence === si); });
   textEl.classList.add("dim");
-  if (si === sentences.length - 1) showDone(true);
+  if (si >= lastReal) showDone(true);
 }
 
 var smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1812,8 +1834,8 @@ var Trace = (function(){
     var dash = Math.min(Math.max(1.3, k * 0.95), 2.6) / k;
     /* dots and arrows grow a little when the word is small, but never swamp the letters;
        numbers only where they're big enough to read */
-    var dotR = Math.max(6.6, Math.min(7 / k, 10.5)), ar = Math.max(7.2, Math.min(6.5 / k, 10.8));
-    var numbered = dotR * k >= 6;
+    var dotR = Math.max(6.6, Math.min(7 / k, 11.5)), ar = Math.max(7.2, Math.min(6.5 / k, 10.8));
+    var numbered = dotR * k >= 5.4;
     var bx = box(word, split), out = "", dsh = "", mk = "";
 
     rows(word, split).forEach(function(text, row){
@@ -1834,10 +1856,14 @@ var Trace = (function(){
                 'Z" transform="translate(' + r2(x + q[0]) + ' ' + r2(q[1]) + ') rotate(' + q[2] + ')"/>';
         });
         var px = s.p[0], py = s.p[1];
-        dots.forEach(function(o){   /* two lines that start at the same place: numbers side by side */
-          if (Math.hypot(o[0] - px, o[1] - py) < dotR * 1.6){
+        dots.forEach(function(o){
+          var dx = px - o[0], dy = py - o[1], d = Math.hypot(dx, dy), room = dotR * 2.1;
+          if (d >= room) return;
+          if (d < 3){   /* two lines that start at the same place: numbers side by side, along the new line */
             var h = s.p[2] * Math.PI / 180;
-            px = o[0] + Math.cos(h) * dotR * 2.1; py = o[1] + Math.sin(h) * dotR * 2.1;
+            px = o[0] + Math.cos(h) * room; py = o[1] + Math.sin(h) * room;
+          } else {      /* close by: nudged apart, each still at its own start */
+            px = o[0] + dx / d * room; py = o[1] + dy / d * room;
           }
         });
         dots.push([px, py]);
@@ -2277,7 +2303,7 @@ var Words = (function(){
     var text = cased(GW[cardIdx]);
     var cs = getComputedStyle(card), gap = parseFloat(cs.rowGap) || 12;
     var wide = Math.min(W, 1400) - 2 * parseFloat(cs.paddingLeft) - 8;
-    var tall = H - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - cases.offsetHeight - 2 * gap;
+    var tall = H - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - gap;   /* the switch sits below, above Random */
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.font = "400 " + REF + "px Andika, Lexend, sans-serif";
     var em = ctx.measureText(text).width / REF;
