@@ -76,10 +76,12 @@ body.locked{ overflow: hidden; }
 /* ---------- stage ---------- */
 
 #stage{
+  --pad-l: clamp(16px,6vw,96px);
+  --pad-r: clamp(16px,5vw,72px);
   display: block;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: clamp(24px,9vh,110px) clamp(16px,5vw,72px) 96px clamp(16px,6vw,96px);
+  padding: clamp(24px,9vh,110px) var(--pad-r) 96px var(--pad-l);
   padding-top: calc(clamp(24px,9vh,110px) + env(safe-area-inset-top,0px));
 }
 
@@ -98,15 +100,14 @@ body.locked{ overflow: hidden; }
 #text p:last-child{ margin-bottom: 0; }
 
 /* After the story: room for the last sentence to rise like the others,
-   and a well done that pops up once she reaches it. */
+   and a big well done that pops up once she reaches it, in the middle of the
+   screen's whole width (the story itself can sit to the left on a wide screen). */
 #done{
   box-sizing: border-box;
-  min-height: 75vh;
-  font-family: var(--face,"Andika"), Georgia, serif;   /* the story's type, so its line width (in ch) matches */
-  font-size: min(var(--size), 11vw);
-  max-width: min(var(--measure), 100%);
+  min-height: 80vh;
+  margin: 0 calc(-1 * var(--pad-r)) 0 calc(-1 * var(--pad-l));
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
-  padding-top: clamp(32px, 8vh, 96px);
+  padding: clamp(32px, 9vh, 110px) 16px 0;
   text-align: center;
 }
 #done .inner{
@@ -114,13 +115,13 @@ body.locked{ overflow: hidden; }
   transition: opacity .45s ease, transform .6s cubic-bezier(.2,1.3,.4,1);
 }
 #done.show .inner{ opacity: 1; transform: none; }
-#done .badge{ position: relative; display: inline-block; font-size: clamp(60px, min(15vw, 15vh), 124px); line-height: 1; }
+#done .badge{ position: relative; display: inline-block; font-size: clamp(64px, min(24vw, 17vh), 190px); line-height: 1; }
 #done.show .badge{ animation: pop .7s cubic-bezier(.2,1.5,.4,1) both; }
 #done .tick{ position: absolute; right: -.22em; bottom: -.04em; font-size: .44em; }
 #done h2{
   margin: .4em 0 0;
   font-family: var(--face,"Andika"), Georgia, serif;
-  font-size: clamp(26px, min(7vw, 7.5vh), 54px); font-weight: 700; line-height: 1.2;
+  font-size: clamp(28px, min(10vw, 8.5vh), 80px); font-weight: 700; line-height: 1.2;
   color: var(--ink);
 }
 
@@ -885,7 +886,7 @@ body.timers .reading-only{ display: none !important; }
     <div class="tm-foot">
       <button class="tm-go" id="tmGo">&#x25B6;&#xFE0F; Start</button>
       <button class="tm-reset" id="tmReset" aria-label="Start again" hidden>&#x21BA;</button>
-      <div class="tm-left" id="tmLeft">1:00</div>
+      <div class="tm-left" id="tmLeft">1:15</div>
     </div>
   </div>
   <div class="tm-done" id="tmDone" aria-live="polite">
@@ -2503,7 +2504,7 @@ var Bedtime = (function(){
 var Timers = (function(){
   var DIRTY = ["🦠", "💩"];   /* germ, poo */
   var CLEAN = ["✨", "⚪"];               /* sparkles, white circle */
-  var MINUTES = 1;
+  var SECONDS = 75;   // 1 min 15 s of brushing
   var GAP = 21, STEP = 19, FALL = 700;
   var box = $("tmItems"), go = $("tmGo"), again = $("tmReset"), done = $("tmDone");
   var slots = [], flow = [], fill = [], queue = [];
@@ -2537,7 +2538,7 @@ var Timers = (function(){
   function settle(){ queue.forEach(function(el, j){ put(el, slots[flow[j]].x, slots[flow[j]].y); }); }
 
   function put(el, x, y){ el.style.left = (x / 2) + "%"; el.style.top = (y / 3) + "%"; }
-  function total(){ return MINUTES * 60000; }
+  function total(){ return SECONDS * 1000; }
   function show(ms){
     var s = Math.max(0, Math.ceil(ms / 1000)), text = Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + s % 60;
     if ($("tmLeft").textContent !== text) $("tmLeft").textContent = text;
