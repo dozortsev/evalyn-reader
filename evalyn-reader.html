@@ -791,13 +791,6 @@ body.timers .reading-only{ display: none !important; }
   font-family: var(--face,"Andika"), Georgia, serif;
   font-size: clamp(32px, min(8vw, 8vh), 60px); font-weight: 700; color: var(--ink);
 }
-.tm-done button{
-  margin-top: 10px;
-  font-size: 18px; font-weight: 600; line-height: 1;
-  padding: 14px 26px; border: 0; border-radius: 999px;
-  background: var(--band); color: var(--band-ink);
-}
-.tm-done button:hover{ background: var(--band); filter: brightness(1.06); }
 
 /* landscape phones: the hourglass on the left, the rest beside it */
 @media (orientation: landscape) and (max-height: 640px){
@@ -932,7 +925,6 @@ body.timers .reading-only{ display: none !important; }
     <div class="inner">
       <div class="face" aria-hidden="true">&#x1F601;</div>
       <h2>Well done Evalyn!</h2>
-      <button id="tmAgain">&#x1F504; Again</button>
     </div>
   </div>
 </main>
@@ -2805,7 +2797,8 @@ var Timers = (function(){
   }
   function controls(){
     go.textContent = state === "run" ? "⏸️ Pause" : (state === "pause" ? "▶️ Resume" : "▶️ Start");
-    again.hidden = state === "idle";
+    go.disabled = state === "done";
+    again.hidden = state === "idle" || state === "done";
   }
 
   /* a fresh glass: all germs and poo, nearly half of them poo */
@@ -2863,8 +2856,7 @@ var Timers = (function(){
   }
 
   function start(){
-    if (state === "done") reset();
-    if (state !== "idle" && state !== "pause") return;
+    if (state !== "idle" && state !== "pause") return;   /* once it's done it stays done: no germs again (a reload brings a fresh glass) */
     state = "run"; t0 = performance.now();
     holdScreen(true);
     controls();
@@ -2910,15 +2902,13 @@ var Timers = (function(){
 
   go.addEventListener("click", toggle);
   again.addEventListener("click", reset);
-  done.addEventListener("click", reset);
-  $("tmAgain").addEventListener("click", function(e){ e.stopPropagation(); reset(); });
 
   function activate(on){
     if (on){ if (!built){ reset(); built = true; } return; }
     pause();                                      /* leaving the tab pauses it */
   }
 
-  return { activate: activate, toggle: toggle, reset: reset, state: function(){ return state; } };
+  return { activate: activate, toggle: toggle, state: function(){ return state; } };
 })();
 
 /* ---------------- Reading | Maths | Words | Bedtime | Timers ---------------- */
@@ -2998,11 +2988,10 @@ window.addEventListener("keydown", function(e){
     if (e.key === "Escape" && Words.cardOpen()){ Words.closeCard(); return; }
   }
 
-  /* timers: Space or Enter starts and pauses, Esc closes the well done */
+  /* timers: Space or Enter starts and pauses (once it's done, nothing brings the germs back) */
   if (mode === "timers" && !sheetOpen() && !e.metaKey && !e.ctrlKey && !e.altKey){
     var onCtl = e.target.closest && e.target.closest("button, select, a") && e.target.id !== "tmGo";
     if (!onCtl && (e.key === "Enter" || e.code === "Space")){ e.preventDefault(); Timers.toggle(); return; }
-    if (e.key === "Escape" && Timers.state() === "done"){ Timers.reset(); return; }
   }
 
   if (e.code === "Space"){ e.preventDefault(); if (mode === "reading") play(); }
