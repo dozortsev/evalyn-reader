@@ -1083,22 +1083,31 @@ function tokenize(text){
   updateCount();
 }
 
-/* the well done under the story: shown once she reaches the last sentence,
-   or once the page is scrolled down past the end of the story */
+/* the well done under the story: it pops up once the page is scrolled to the
+   very bottom (a story too short to scroll at all shows it at its last sentence) */
 var lastReal = -1, hasWords = /[A-Za-z0-9À-ɏЀ-ӿ]/;
 try{ hasWords = new RegExp("[\\p{L}\\p{N}]", "u"); }catch(e){}
 function showDone(on){ $("done").classList.toggle("show", !!on); }
 
+function pageEnd(){        /* how far the bottom of the page is below the bottom of the screen */
+  var root = document.scrollingElement || document.documentElement;
+  var y = window.pageYOffset !== undefined ? window.pageYOffset : root.scrollTop;
+  return root.scrollHeight - (y + window.innerHeight);
+}
+function canScroll(){ return pageEnd() + (window.pageYOffset || 0) > 12; }
+
 var doneCheck = 0;
-window.addEventListener("scroll", function(){
+function checkBottom(){
   if (doneCheck) return;
   doneCheck = requestAnimationFrame(function(){
     doneCheck = 0;
     var d = $("done");
     if (!tokens.length || d.offsetParent === null || d.classList.contains("show")) return;   /* only while Reading shows */
-    if (d.getBoundingClientRect().top < window.innerHeight * 0.2) showDone(true);
+    if (pageEnd() <= Math.max(24, window.innerHeight * 0.04)) showDone(true);                 /* hit the bottom (a little give for iOS) */
   });
-}, { passive: true });
+}
+window.addEventListener("scroll", checkBottom, { passive: true });
+window.addEventListener("resize", checkBottom);
 
 function updateCount(){
   var n = tokens.length;
@@ -1119,7 +1128,7 @@ function setLive(si){
   }
   tokens.forEach(function(t){ t.el.classList.toggle("live", t.sentence === si); });
   textEl.classList.add("dim");
-  if (si >= lastReal) showDone(true);
+  if (si >= lastReal && !canScroll()) showDone(true);   /* nothing to scroll: the last sentence is the end */
 }
 
 var smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
