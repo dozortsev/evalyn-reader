@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Evalyn Reader</title>
+<meta name="claude:search" content="A children's learning app with tabs for reading a story a sentence at a time, simple maths, a spinning globe of words with phonics underlines and tracing letters, and a tooth-brushing hourglass timer. A child taps words and sentences, picks a random word to copy, and watches the timer. Soft colours in day and evening themes, like a reading and phonics app for early readers.">
+
 <script>
 /* day or evening before the first paint, so a dark device never flashes white (the main script keeps it up to date) */
 (function(){
@@ -333,6 +335,20 @@ select{ width: 100%; }
 .field{ display:flex; flex-direction:column; gap: 5px; }
 .field > span{ font-size: 11.5px; letter-spacing: .05em; color: var(--ink-soft); }
 input[type=range]{ width: 100%; accent-color: var(--band); cursor: pointer; margin: 0; }
+/* on/off settings: a label with a little switch on the right */
+.field.check{ flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+.field.check > span{ font-size: 13px; letter-spacing: .01em; color: var(--ink); }
+.field.check input{
+  appearance: none; -webkit-appearance: none; flex: none; margin: 0; cursor: pointer;
+  width: 42px; height: 24px; border-radius: 999px; background: var(--track); position: relative;
+  transition: background .2s ease;
+}
+.field.check input::before{
+  content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s ease;
+}
+.field.check input:checked{ background: var(--band); }
+.field.check input:checked::before{ transform: translateX(18px); }
 
 hr{ border:none; border-top:1px solid var(--rule); margin: 3px 0; }
 
@@ -522,6 +538,14 @@ body.words #words{ display: block; }
 body.words #stage,
 body.words #count,
 body.words .reading-only{ display: none !important; }
+body:not(.words) .words-only{ display: none !important; }
+
+/* special friends: letters that make one sound together, underlined like
+   Read Write Inc's dashes; a split pair (a-e in cake) joined by a thin line */
+#wordBig .sf{ background: linear-gradient(var(--band), var(--band)) center bottom / calc(100% - .1em) .07em no-repeat; padding-bottom: .05em; }
+#wordBig .sf.split{ background-size: 100% .07em; }
+#wordBig .sf-link{ background: linear-gradient(var(--band), var(--band)) center bottom / 100% .025em no-repeat; padding-bottom: .072em; }
+#wordTrace[hidden]{ display: none; }
 
 #globe{
   position: absolute; inset: 0;
@@ -936,8 +960,8 @@ body.timers .reading-only{ display: none !important; }
     <button id="modeReading" aria-pressed="true">Reading</button>
     <button id="modeMaths" aria-pressed="false">Maths</button>
     <button id="modeWords" aria-pressed="false">Words</button>
-    <button id="modeBedtime" aria-pressed="false">Bedtime</button>
-    <button id="modeTimers" aria-pressed="false"><span aria-hidden="true">&#x1FAA5;&#x1F62C;</span> Timer</button>
+    <button id="modeBedtime" aria-pressed="false" hidden>Bedtime</button>
+    <button id="modeTimers" aria-pressed="false" aria-label="Timer"><span aria-hidden="true">&#x1FAA5;&#x1F62C;</span></button>
   </div>
   <button id="settingsBtn" aria-controls="sheet" aria-expanded="false">
     <span>Settings</span>
@@ -974,6 +998,11 @@ body.timers .reading-only{ display: none !important; }
 
     <div class="group maths-only">
       <label class="field"><span>Complexity <b class="val" id="levelName"></b></span><input id="level" type="range" min="1" max="5" step="1" value="3"></label>
+    </div>
+
+    <div class="group words-only">
+      <label class="field check"><span>Underline special friends</span><input id="sfOn" type="checkbox" checked></label>
+      <label class="field check"><span>Writing version under the word</span><input id="writeOn" type="checkbox"></label>
     </div>
   </div>
   <button id="grabber" aria-label="Close settings"></button>
@@ -1904,11 +1933,15 @@ airport, rain, umbrella, cinema, theatre, river, playground, Kyiv, Ukrainian, En
 Japan, island, boat, ship, noodles, dumpling, tea, family, grandma, grandpa, father, sister,
 brother, cousin, geese, Murka, Pikachu, Roz, mindfulness, bell, kiss, grass, fizz, honk, think,
 bank, pink, skin, mask, kick, kit, catch, fetch, switch, hutch, ditch, patch, batch, witch,
-boxes, dishes, brushes, lunches, foxes, churches, boats, flowers, jumped, helped, looked,
-buzzed, fizzed, buzzing, fizzing, looking, helping, rabbit, kitten, puppy, panda, tiger, monkey,
+boxes, dishes, brushes, lunches, foxes, churches, boats, flowers,
+buzzing, fizzing, looking, helping, rabbit, kitten, puppy, panda, tiger, monkey,
 hedgehog, squirrel, robin, chick, goose, sheep, penguin, dolphin, pumpkin, carrot, banana,
 lemon, muffin, pancake, popcorn, pizza, cupcake, rocket, sunset, rainbow, snowman, basket,
-jacket, magnet, pencil, notebook
+jacket, magnet, pencil, notebook,
+shop, fish, shell, splash, chicken, bath, three, king, swing, song, drink, duck, clock, quack,
+play, crayon, tree, green, bee, sleep, light, high, snow, window, moon, zoo, spoon, book,
+star, farm, shark, fork, hair, chair, bird, girl, shirt, cloud, mouse, house, toy, boy,
+cake, kite, snail, coat, draw, coin, beach, chew
 `;
 
 var WORDS = (function(){
@@ -2308,16 +2341,89 @@ var Words = (function(){
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.font = "400 " + REF + "px Andika, Lexend, sans-serif";
     var em = ctx.measureText(text).width / REF;
-    var size = Math.max(22, Math.min(200, tall * 0.3 / 1.25, wide / Math.max(em, 1)));
+    /* with the writing version off, the word gets the room */
+    var size = Math.max(22, Math.min(writingOn ? 200 : 240, tall * (writingOn ? 0.3 : 0.6) / 1.25, wide / Math.max(em, 1)));
+    if (friendsOn) big.innerHTML = friendsHTML(text); else big.textContent = text;
+    big.style.fontSize = size.toFixed(1) + "px";
+    trace.hidden = !writingOn;
+    if (!writingOn){ trace.innerHTML = ""; return size; }
     function scale(split){
       var bx = Trace.box(text, split);
       return Math.max(0.25, Math.min(3.2, wide / bx[0], (tall - size * 1.25) / bx[1]));
     }
     var k = scale(false), k2 = scale(true), split = k2 > k * 1.15;   /* "Hong Kong" on two lines when that's bigger */
-    big.textContent = text;
-    big.style.fontSize = size.toFixed(1) + "px";
     trace.innerHTML = Trace.svg(text, split ? k2 : k, split);
     return size;
+  }
+
+  /* Settings (Words only): underline special friends (on to start), the writing version (off to start) */
+  var friendsOn = recall("wordfriends", "1") !== "0", writingOn = recall("wordwrite", "0") === "1";
+  $("sfOn").checked = friendsOn; $("writeOn").checked = writingOn;
+  $("sfOn").addEventListener("change", function(){ friendsOn = this.checked; store("wordfriends", friendsOn ? "1" : "0"); if (cardOpen) fitCard(); });
+  $("writeOn").addEventListener("change", function(){ writingOn = this.checked; store("wordwrite", writingOn ? "1" : "0"); if (cardOpen) fitCard(); });
+
+  /* ---- special friends: letters that make one sound together (Read Write Inc
+     Sets 1 to 3, plus the Year 1 spellings ff ll ss zz ck nk tch) ---- */
+  var FRIENDS = ["tion", "igh", "air", "ear", "are", "ire", "ure", "tch", "dge",
+                 "sh", "th", "ch", "qu", "ng", "nk", "ck", "wh", "ph",
+                 "ff", "ll", "ss", "zz", "bb", "dd", "gg", "mm", "nn", "pp", "rr", "tt",
+                 "ay", "ee", "ow", "oo", "ar", "or", "ir", "ou", "oy",
+                 "ea", "oi", "aw", "ur", "er", "ai", "oa", "ew", "ue", "au", "ey"];
+  /* words the rule gets wrong: [..] one sound, {..}..{..} a split pair like a-e */
+  var FRIEND_FIX = { theatre: "[th]eatre", halloween: "ha[ll]ow[ee]n", thames: "[th]ames", palace: "palace",
+                     certificate: "c[er]tificate", notebook: "n{o}t{e}b[oo]k" };
+  function friendParts(word){
+    var w = word.toLowerCase(), marks = [], g = 0, i;
+    for (i = 0; i < w.length; i++) marks.push(null);
+    var fix = FRIEND_FIX[w];
+    if (fix){
+      var at = 0, mode = "";
+      for (i = 0; i < fix.length; i++){
+        var c = fix.charAt(i);
+        if (c === "[" || c === "{"){ mode = c; if (c === "[") g++; continue; }
+        if (c === "]" || c === "}"){ mode = ""; continue; }
+        if (mode === "[") marks[at] = { g: g };
+        else if (mode === "{") marks[at] = { split: true };
+        at++;
+      }
+      for (i = 0; i < marks.length; i++)                     /* the letter inside a split pair links the two */
+        if (marks[i] && marks[i].split) for (var j = i + 2; j < marks.length; j++) if (marks[j] && marks[j].split){ for (var k = i + 1; k < j; k++) marks[k] = { link: true }; i = j; break; }
+      return marks;
+    }
+    for (i = 0; i < w.length; ){
+      var hit = null;
+      for (var f = 0; f < FRIENDS.length && !hit; f++){
+        var s = FRIENDS[f];
+        if (w.substr(i, s.length) !== s) continue;
+        if (s.length === 2 && s.charAt(1) === "r" && "aeiou".indexOf(s.charAt(0)) > -1 && w.charAt(i + 2) === "r") continue;   /* car-rot: rr, not ar */
+        hit = s;
+      }
+      if (hit){ g++; for (var n = 0; n < hit.length; n++) marks[i + n] = { g: g }; i += hit.length; continue; }
+      /* a split pair: a vowel, one consonant, then an e that ends the word (cake, kite, home, cube) */
+      var v = w.charAt(i), cons = w.charAt(i + 1);
+      if ("aeiou".indexOf(v) > -1 && cons && "aeiouwxyr".indexOf(cons) < 0 && w.charAt(i + 2) === "e" &&
+          (i + 3 === w.length || (i + 4 === w.length && w.charAt(i + 3) === "s"))){
+        marks[i] = { split: true }; marks[i + 1] = { link: true }; marks[i + 2] = { split: true };
+        i += 3; continue;
+      }
+      i++;
+    }
+    return marks;
+  }
+  function esc(c){ return c === "<" ? "&lt;" : (c === "&" ? "&amp;" : c); }
+  function friendsHTML(text){
+    var marks = friendParts(text), out = "", i = 0;
+    while (i < text.length){
+      var m = marks[i];
+      if (m && m.g){
+        var s = "";
+        while (i < text.length && marks[i] && marks[i].g === m.g){ s += esc(text.charAt(i)); i++; }
+        out += '<span class="sf">' + s + "</span>";
+      } else if (m && m.split){ out += '<span class="sf split">' + esc(text.charAt(i)) + "</span>"; i++; }
+      else if (m && m.link){ out += '<span class="sf-link">' + esc(text.charAt(i)) + "</span>"; i++; }
+      else { out += esc(text.charAt(i)); i++; }
+    }
+    return out;
   }
 
   function openCard(i, x, y, fs){
@@ -2925,7 +3031,7 @@ var Timers = (function(){
 var mode = "reading";
 
 function setMode(m){
-  mode = (m === "maths" || m === "words" || m === "bedtime" || m === "timers") ? m : "reading";
+  mode = (m === "maths" || m === "words" || m === "timers") ? m : "reading";   /* Bedtime is hidden for now: a saved "bedtime" opens Reading */
   document.body.classList.toggle("maths", mode === "maths");
   document.body.classList.toggle("words", mode === "words");
   document.body.classList.toggle("bedtime", mode === "bedtime");
