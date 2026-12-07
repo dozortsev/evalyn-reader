@@ -942,7 +942,7 @@ body.timers .reading-only{ display: none !important; }
     <div class="tm-foot">
       <button class="tm-go" id="tmGo">&#x25B6;&#xFE0F; Start</button>
       <button class="tm-reset" id="tmReset" aria-label="Start again" hidden>&#x21BA;</button>
-      <div class="tm-left" id="tmLeft">1:15</div>
+      <div class="tm-left" id="tmLeft">1:25</div>
     </div>
   </div>
   <div class="tm-done" id="tmDone" aria-live="polite">
@@ -2871,7 +2871,7 @@ var Bedtime = (function(){
 var Timers = (function(){
   var DIRTY = ["🦠", "💩"];   /* germ, poo */
   var CLEAN = ["✨", "⚪"];               /* sparkles, white circle */
-  var SECONDS = 75;   // 1 min 15 s of brushing
+  var SECONDS = 85;   // 1 min 25 s of brushing
   var GAP = 21, STEP = 19, FALL = 700;
   var box = $("tmItems"), go = $("tmGo"), again = $("tmReset"), done = $("tmDone");
   var slots = [], flow = [], fill = [], queue = [];
