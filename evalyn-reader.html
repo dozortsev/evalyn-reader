@@ -829,7 +829,7 @@ body.timers .reading-only{ display: none !important; }
 
 #checkin, #breath{
   --zb: #D5E7FA; --zg: #D6EFD0; --zy: #FFEDA6; --zr: #F8D0CB;              /* the feeling tiles */
-  --zb-bg: #EDF5FD; --zg-bg: #EEF8EA; --zy-bg: #FFF8DA; --zr-bg: #FDEEEC;  /* the whole screen */
+  --zb-bg: #ECF5FF; --zg-bg: #EDF9E8; --zy-bg: #FFF8D4; --zr-bg: #FFEDEB;  /* the whole screen */
   --zb-dot: #3B86DB; --zg-dot: #45A457; --zy-dot: #E2AE0C; --zr-dot: #DE4B40;
   display: none; position: relative;
   min-height: 100vh; min-height: 100dvh;
@@ -841,7 +841,7 @@ body.timers .reading-only{ display: none !important; }
 :root[data-surface="evening"] #checkin,
 :root[data-surface="evening"] #breath{
   --zb: rgba(92,152,235,.22); --zg: rgba(92,190,118,.2); --zy: rgba(240,205,72,.2); --zr: rgba(240,98,88,.22);
-  --zb-bg: #151F2C; --zg-bg: #15221A; --zy-bg: #242215; --zr-bg: #28191B;
+  --zb-bg: #131F2F; --zg-bg: #132319; --zy-bg: #252212; --zr-bg: #2A181A;
   --zb-dot: #70AEF4; --zg-dot: #6DCB80; --zy-dot: #F1CB4C; --zr-dot: #F27F74;
 }
 body.checkin #checkin,
@@ -855,21 +855,15 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
 #checkin[data-zone="yellow"]{ background-color: var(--zy-bg); --dot: var(--zy-dot); }
 #checkin[data-zone="red"]{ background-color: var(--zr-bg); --dot: var(--zr-dot); }
 
-/* calm emoji drift slowly, silly ones bounce */
+/* calm emoji drift slowly */
 .ci-sky{ position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
 .ci-sky span{ position: absolute; line-height: 1; transform: translate(-50%, -50%); }
 .ci-sky .drift{ opacity: .45; animation: ciDrift 16s ease-in-out infinite alternate; }
-.ci-sky .bounce{ animation: ciBounce .6s ease-in-out infinite alternate; }
 @keyframes ciDrift{
   from{ transform: translate(-50%, -50%) rotate(-6deg); }
   to{ transform: translate(calc(-50% + 16px), calc(-50% - 28px)) rotate(6deg); }
 }
-@keyframes ciBounce{
-  from{ transform: translate(-50%, -50%) rotate(-14deg); }
-  to{ transform: translate(-50%, calc(-50% - 30px)) rotate(14deg) scale(1.12); }
-}
 @keyframes ciFloat{ to{ transform: translateY(-10px); } }
-@keyframes ciWobble{ from{ transform: rotate(-6deg); } to{ transform: rotate(6deg) scale(1.08); } }
 
 .ci, .ci-foot{ position: relative; }
 .ci{ flex: 1; width: 100%; max-width: 620px; display: flex; align-items: center; justify-content: center; text-align: center; }
@@ -878,7 +872,6 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
 .ci-sub{ margin: 0; max-width: 28ch; font-size: clamp(17px, 4.6vw, 21px); line-height: 1.35; }
 .ci-sub:empty{ display: none; }
 .ci-sub.big{ font-size: clamp(22px, 6vw, 30px); font-weight: 700; }
-.ci-note{ margin: 0; font-size: 13px; color: var(--ink-soft); }
 .ci-face{ font-size: clamp(88px, min(28vw, 20vh), 170px); line-height: 1; }
 .ci-face, .ci-tile .e, .ci-breath span, .ci-sky span{ font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
 .ci-face.pop{ animation: pop .55s cubic-bezier(.2,1.5,.4,1) both; }
@@ -891,7 +884,7 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
   --t: clamp(76px, min(27vw, calc((100vh - 300px) / 3)), 128px);
   display: grid; grid-template-columns: repeat(3, var(--t)); gap: clamp(8px, 2.4vw, 14px);
 }
-.ci-tools{ --t: clamp(84px, 26vw, 112px); display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.ci-tools{ --t: clamp(72px, 21vw, 112px); display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .ci-tile{
   width: var(--t); height: var(--t); padding: 4px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3em;
@@ -932,16 +925,12 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
 .br-e.on, .br-say span.on{ opacity: 1; transform: none; }
 .br-say{ display: grid; }
 .br-time{ font-size: 17px; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
-.ci-silly{ margin: 0; font-family: "Andika", Georgia, serif; font-size: clamp(56px, 16vw, 110px); font-weight: 700; line-height: 1.1; animation: ciWobble .5s ease-in-out infinite alternate; }
 
-/* Back (Done once she has gone to try something), and the Silly | Calm switch */
+/* Back, or Done once she has gone to try something */
 .ci-foot{ display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; padding-top: 12px; }
 .ci-back{ border-radius: 999px; padding: 9px 16px; font-size: 15px; font-weight: 600; color: var(--ink-soft); background: var(--bg); }
 #brGo{ transition: font-size .4s ease, padding .4s ease, background-color .15s ease; }
 #brGo.big{ font-size: 30px; padding: 18px 32px; }   /* Start is twice the size of Done */
-.ci-switch{ display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--track); }
-.ci-switch button{ border: 0; border-radius: 999px; background: transparent; padding: 8px 16px; font-size: 15px; font-weight: 600; line-height: 1.2; white-space: nowrap; color: var(--ink-soft); }
-.ci-switch button[aria-pressed="true"]{ background: var(--ink); color: var(--bg); }
 
 /* landscape phones: the nine feelings in one row */
 @media (orientation: landscape) and (max-height: 640px){
@@ -964,7 +953,7 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
 @media (prefers-reduced-motion: reduce){
   *{ transition-duration:.01ms !important; animation-duration:.01ms !important; }
   .answer.empty::after{ animation: none; }
-  .ci-sky span, .ci-silly, .ci-face.float{ animation: none !important; }
+  .ci-sky span, .ci-face.float{ animation: none !important; }
 }
 
 /* ---------- phones and narrow windows ---------- */
@@ -1092,7 +1081,6 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
     <section class="ci-view" id="ciAsk">
       <h2 class="ci-title" id="ciAskTitle">How do you feel?</h2>
       <div class="ci-grid" id="ciGrid"></div>
-      <p class="ci-note" id="ciNote">Grown-ups can have a go too.</p>
     </section>
     <section class="ci-view" id="ciSaid" hidden>
       <div class="ci-face" id="ciFace" aria-hidden="true"></div>
@@ -1111,17 +1099,9 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
         <p class="ci-sub" id="ciToolHint"></p>
       </div>
     </section>
-    <section class="ci-view" id="ciSilly" hidden>
-      <h2 class="ci-silly">Silly!</h2>
-      <p class="ci-sub">Can you flip to calm?</p>
-    </section>
   </div>
   <div class="ci-foot">
     <button class="ci-back" id="ciBack" hidden>&#x2190; Back</button>
-    <div class="ci-switch" id="ciSwitch" role="group" aria-label="Silly or calm">
-      <button data-scene="silly" aria-pressed="false">&#x1F92A; Silly</button>
-      <button data-scene="calm" aria-pressed="false">&#x1F60C; Calm</button>
-    </div>
   </div>
 </main>
 
@@ -1150,7 +1130,7 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
     <button id="modeMaths" aria-pressed="false">Maths</button>
     <button id="modeWords" aria-pressed="false">Words</button>
     <button id="modeBedtime" aria-pressed="false" hidden>Bedtime</button>
-    <button id="modeCheckin" aria-pressed="false" hidden>Check-in</button>
+    <button id="modeCheckin" aria-pressed="false">Check-in</button>
     <button id="modeBreath" aria-pressed="false">Breath</button>
     <button id="modeTimers" aria-pressed="false" aria-label="Timer"><span aria-hidden="true">&#x1FAA5;&#x1F62C;</span></button>
   </div>
@@ -3225,7 +3205,7 @@ var Timers = (function(){
 /* the calm emoji that drift behind Breath, and behind the things to try */
 var CALM = ["😌", "🧘‍♀️", "📚", "🌿", "🫶", "👃", "🦋", "🪷", "🌻", "🩵", "💛", "✍️", "🙏", "💡", "💦"];
 
-/* emoji spread over a screen on a loose grid, shuffled: calm ones drift, silly ones bounce (no set: empty) */
+/* emoji spread over a screen on a loose grid, shuffled, drifting (no set: empty) */
 function fillSky(el, set, cls, n){
   var html = "", rows = n / 4, slow = cls === "drift", pick = set ? set.slice() : [];
   for (var j = pick.length - 1; j > 0; j--){ var r = Math.floor(Math.random() * (j + 1)), t = pick[j]; pick[j] = pick[r]; pick[r] = t; }
@@ -3241,23 +3221,25 @@ function fillSky(el, set, cls, n){
 
 /* Check-in. Like the Zones of Regulation at school: she names the feeling,
    picks something to try, then checks how she feels now, so she learns what
-   helps her. No scores, nothing saved. Silly shows her what calm is not. */
+   helps her. No scores, nothing saved. */
 var Checkin = (function(){
   var FEEL = [   /* in the school chart's order: blue, green, yellow, red */
     { k: "tired", e: "😴", z: "blue" }, { k: "sad", e: "😢", z: "blue" },
     { k: "happy", e: "😊", z: "green" }, { k: "calm", e: "😌", z: "green" },
     { k: "excited", e: "🤩", z: "yellow" }, { k: "silly", e: "🤪", z: "yellow" }, { k: "worried", e: "😟", z: "yellow" },
-    { k: "scared", e: "😨", z: "red" }, { k: "angry", e: "😡", z: "red" }
+    { k: "scared", e: "😨", z: "red" }, { k: "angry", e: "😾", z: "red" }
   ];
-  var TOOLS = [   /* the school's "I can try…" cards, and a cuddle */
+  var TOOLS = [   /* the school's "I can try…" cards, and a snack, sleep, a walk and a hug */
     { k: "stretch", e: "🙆‍♀️", name: "Stretch", say: "Have a big stretch", hint: "Reach up high, then touch your toes.", helped: "Stretching helped!" },
     { k: "water", e: "💧", name: "Drink water", say: "Have a drink of water", hint: "Little sips.", helped: "Drinking water helped!" },
+    { k: "snack", e: "🍎", name: "A snack", say: "Have a snack", hint: "Maybe some fruit.", helped: "A snack helped!" },
+    { k: "sleep", e: "🛌", name: "Sleep", say: "Have a little sleep", hint: "Lie down and close your eyes.", helped: "Sleep helped!", sky: ["💤", "😴"] },
     { k: "breaths", e: "😮‍💨", name: "Deep breaths", helped: "Deep breaths helped!" },
     { k: "break", e: "🛋️", name: "Take a break", say: "Take a quiet break", hint: "Sit somewhere cosy for a little while.", helped: "Taking a break helped!" },
-    { k: "cuddle", e: "🤗", name: "A cuddle", say: "Get a big cuddle", hint: "Find a grown-up.", helped: "A cuddle helped!" }
+    { k: "walk", e: "🌳", big: "🌳🚶‍♀️", name: "A walk", say: "Go for a walk", hint: "Some fresh air outside.", helped: "A walk helped!" },
+    { k: "hug", e: "🤗", name: "A hug", say: "Get a big hug", hint: "Find a grown-up.", helped: "A hug helped!" }
   ];
   var ZONE = { blue: "Blue", green: "Green", yellow: "Yellow", red: "Red" };
-  var SILLY = ["🤪", "🙃", "🤯", "🫠", "🤡"];
 
   var main = $("checkin"), sky = $("ciSky"), foot = $("ciBack");
   var first = null, tool = null, tried = [], asking = false, back = false, built = false;
@@ -3268,13 +3250,11 @@ var Checkin = (function(){
            x.e + '</span>' + (x.name || x.k) + '</button>';
   }
 
-  /* one view at a time, the screen in its zone's colour; sw: the Silly | Calm switch ("" hides it).
+  /* one view at a time, the screen in its zone's colour.
      The button at the bottom says Back, or Done once she has gone to try something. */
-  function view(id, zone, sw){
-    ["ciAsk", "ciSaid", "ciDo", "ciSilly"].forEach(function(v){ $(v).hidden = v !== id; });
+  function view(id, zone){
+    ["ciAsk", "ciSaid", "ciDo"].forEach(function(v){ $(v).hidden = v !== id; });
     main.setAttribute("data-zone", zone || "");
-    $("ciSwitch").hidden = !sw;
-    [].forEach.call($("ciSwitch").children, function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-scene") === sw ? "true" : "false"); });
     foot.hidden = id === "ciAsk" && !asking;
     foot.textContent = id === "ciDo" ? "Done" : "← Back";
     window.scrollTo(0, 0);
@@ -3284,9 +3264,8 @@ var Checkin = (function(){
   function ask(again){
     asking = again;
     $("ciAskTitle").textContent = again ? "How do you feel now?" : "How do you feel?";
-    $("ciNote").hidden = again;
     fillSky(sky, null);
-    view("ciAsk", "", again ? "" : "none");
+    view("ciAsk", "");
   }
 
   /* say the feeling back; after trying something, say what helped */
@@ -3297,7 +3276,7 @@ var Checkin = (function(){
     else how = was ? "again" : "first";
     asking = false;
     fillSky(sky, null);
-    view("ciSaid", f.z, "");
+    view("ciSaid", f.z);
     var face = $("ciFace");
     face.textContent = f.e; face.classList.remove("pop"); void face.offsetWidth; face.classList.add("pop");
     $("ciSay").textContent = how === "helped" ? "You were " + was.k + ". Now you feel " + f.k + "." : "You feel " + f.k + ".";
@@ -3314,14 +3293,9 @@ var Checkin = (function(){
     tool = find(TOOLS, k);
     if (tried.indexOf(k) < 0) tried.push(k);
     if (k === "breaths"){ Breath.open(); return; }
-    fillSky(sky, CALM, "drift", 20);
-    view("ciDo", "green", "");
-    $("ciToolE").textContent = tool.e; $("ciToolSay").textContent = tool.say; $("ciToolHint").textContent = tool.hint;
-  }
-
-  function silly(){
-    fillSky(sky, SILLY, "bounce", 16);
-    view("ciSilly", "yellow", "silly");
+    fillSky(sky, tool.sky || CALM, "drift", 20);   /* sleep: only 💤 and 😴 */
+    view("ciDo", "green");
+    $("ciToolE").textContent = tool.big || tool.e; $("ciToolSay").textContent = tool.say; $("ciToolHint").textContent = tool.hint;
   }
 
   /* she started breathing from a check-in: back on this tab, ask How do you feel now? */
@@ -3332,10 +3306,6 @@ var Checkin = (function(){
 
   $("ciGrid").addEventListener("click", function(e){ var b = e.target.closest("[data-k]"); if (b) pick(b.getAttribute("data-k")); });
   $("ciTools").addEventListener("click", function(e){ var b = e.target.closest("[data-k]"); if (b) tryTool(b.getAttribute("data-k")); });
-  $("ciSwitch").addEventListener("click", function(e){
-    var b = e.target.closest("[data-scene]");
-    if (b){ if (b.getAttribute("data-scene") === "silly") silly(); else Breath.open(); }
-  });
   foot.addEventListener("click", function(){ if ($("ciDo").hidden) home(); else ask(true); });
 
   function activate(on){
@@ -3429,7 +3399,7 @@ var Breath = (function(){
 var mode = "reading";
 
 function setMode(m){
-  mode = (m === "maths" || m === "words" || m === "breath" || m === "timers") ? m : "reading";   /* Bedtime and Check-in are hidden for now: a saved one opens Reading */
+  mode = (m === "maths" || m === "words" || m === "checkin" || m === "breath" || m === "timers") ? m : "reading";   /* Bedtime is hidden for now: a saved "bedtime" opens Reading */
   document.body.classList.toggle("maths", mode === "maths");
   document.body.classList.toggle("words", mode === "words");
   document.body.classList.toggle("bedtime", mode === "bedtime");
