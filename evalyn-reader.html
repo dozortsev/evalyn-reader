@@ -856,15 +856,21 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
 #checkin[data-zone="yellow"]{ background-color: var(--zy-bg); --dot: var(--zy-dot); }
 #checkin[data-zone="red"]{ background-color: var(--zr-bg); --dot: var(--zr-dot); }
 
-/* calm emoji drift slowly */
+/* calm emoji drift slowly, silly ones bounce */
 .ci-sky{ position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
 .ci-sky span{ position: absolute; line-height: 1; transform: translate(-50%, -50%); }
 .ci-sky .drift{ opacity: .45; animation: ciDrift 16s ease-in-out infinite alternate; }
+.ci-sky .bounce{ animation: ciBounce .6s ease-in-out infinite alternate; }
 @keyframes ciDrift{
   from{ transform: translate(-50%, -50%) rotate(-6deg); }
   to{ transform: translate(calc(-50% + 16px), calc(-50% - 28px)) rotate(6deg); }
 }
+@keyframes ciBounce{
+  from{ transform: translate(-50%, -50%) rotate(-14deg); }
+  to{ transform: translate(-50%, calc(-50% - 30px)) rotate(14deg) scale(1.12); }
+}
 @keyframes ciFloat{ to{ transform: translateY(-10px); } }
+@keyframes ciWobble{ from{ transform: rotate(-6deg); } to{ transform: rotate(6deg) scale(1.08); } }
 
 .ci, .ci-foot{ position: relative; }
 .ci{ flex: 1; width: 100%; max-width: 620px; display: flex; align-items: center; justify-content: center; text-align: center; }
@@ -877,6 +883,7 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
 .ci-face, .ci-tile .e, .ci-breath span, .ci-sky span{ font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
 .ci-face.pop{ animation: pop .55s cubic-bezier(.2,1.5,.4,1) both; }
 .ci-face.float{ animation: ciFloat 2.4s ease-in-out infinite alternate; }
+.ci-silly{ margin: 0; font-family: "Andika", Georgia, serif; font-size: clamp(56px, 16vw, 110px); font-weight: 700; line-height: 1.1; animation: ciWobble .5s ease-in-out infinite alternate; }
 .ci-zone{ margin: 0; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink-soft); }
 .ci-zone i{ width: 12px; height: 12px; border-radius: 50%; background: var(--dot); }
 
@@ -954,7 +961,7 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
 @media (prefers-reduced-motion: reduce){
   *{ transition-duration:.01ms !important; animation-duration:.01ms !important; }
   .answer.empty::after{ animation: none; }
-  .ci-sky span, .ci-face.float{ animation: none !important; }
+  .ci-sky span, .ci-face.float, .ci-silly{ animation: none !important; }
 }
 
 /* ---------- phones and narrow windows ---------- */
@@ -1099,6 +1106,9 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
         <h2 class="ci-title" id="ciToolSay"></h2>
         <p class="ci-sub" id="ciToolHint"></p>
       </div>
+    </section>
+    <section class="ci-view" id="ciSilly" hidden>
+      <h2 class="ci-silly">Silly!</h2>
     </section>
   </div>
   <div class="ci-foot">
@@ -3206,7 +3216,7 @@ var Timers = (function(){
 /* the calm emoji that drift behind Breath, and behind the things to try */
 var CALM = ["😌", "🧘‍♀️", "📚", "🌿", "🫶", "👃", "🦋", "🪷", "🌻", "🩵", "💛", "✍️", "🙏", "💡", "💦"];
 
-/* emoji spread over a screen on a loose grid, shuffled, drifting (no set: empty) */
+/* emoji spread over a screen on a loose grid, shuffled: calm ones drift, silly ones bounce (no set: empty) */
 function fillSky(el, set, cls, n){
   var html = "", rows = n / 4, slow = cls === "drift", pick = set ? set.slice() : [];
   for (var j = pick.length - 1; j > 0; j--){ var r = Math.floor(Math.random() * (j + 1)), t = pick[j]; pick[j] = pick[r]; pick[r] = t; }
@@ -3241,9 +3251,10 @@ var Checkin = (function(){
     { k: "hug", e: "🤗", name: "A hug", say: "Get a big hug", hint: "Find a grown-up.", helped: "A hug helped!" }
   ];
   var ZONE = { blue: "Blue", green: "Green", yellow: "Yellow", red: "Red" };
+  var SILLY = ["🤪", "🙃", "🤯", "🫠", "🤡"];
 
   var main = $("checkin"), sky = $("ciSky"), foot = $("ciBack");
-  var first = null, tool = null, tried = [], asking = false, back = false, built = false;
+  var first = null, tool = null, tried = [], asking = false, back = false, built = false, pause = 0;
 
   function find(list, k){ for (var i = 0; i < list.length; i++) if (list[i].k === k) return list[i]; return null; }
   function tile(x, zone){
@@ -3254,9 +3265,10 @@ var Checkin = (function(){
   /* one view at a time, the screen in its zone's colour.
      The button at the bottom says Back, or Done once she has gone to try something. */
   function view(id, zone){
-    ["ciAsk", "ciSaid", "ciDo"].forEach(function(v){ $(v).hidden = v !== id; });
+    clearTimeout(pause);
+    ["ciAsk", "ciSaid", "ciDo", "ciSilly"].forEach(function(v){ $(v).hidden = v !== id; });
     main.setAttribute("data-zone", zone || "");
-    foot.hidden = id === "ciAsk" && !asking;
+    foot.hidden = (id === "ciAsk" && !asking) || id === "ciSilly";
     foot.textContent = id === "ciDo" ? "Done" : "← Back";
     window.scrollTo(0, 0);
   }
@@ -3276,6 +3288,15 @@ var Checkin = (function(){
     if (f.z === "green") how = was && was.z !== "green" && tool ? "helped" : "lovely";
     else how = was ? "again" : "first";
     asking = false;
+    if (f.k === "silly"){                          /* silly first gets three seconds of bouncing faces */
+      fillSky(sky, SILLY, "bounce", 16);
+      view("ciSilly", "yellow");
+      pause = setTimeout(function(){ said(f, how, was); }, 3000);
+      return;
+    }
+    said(f, how, was);
+  }
+  function said(f, how, was){
     fillSky(sky, null);
     view("ciSaid", f.z);
     var face = $("ciFace");
@@ -3310,7 +3331,7 @@ var Checkin = (function(){
   foot.addEventListener("click", function(){ if ($("ciDo").hidden) home(); else ask(true); });
 
   function activate(on){
-    if (!on){ if (mode !== "breath") back = false; return; }   /* gone anywhere but Breath: start afresh */
+    if (!on){ clearTimeout(pause); if (mode !== "breath") back = false; return; }   /* gone anywhere but Breath: start afresh */
     if (!built){
       $("ciGrid").innerHTML = FEEL.map(function(f){ return tile(f, f.z); }).join("");
       $("ciTools").innerHTML = TOOLS.map(function(x){ return tile(x); }).join("");
