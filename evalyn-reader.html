@@ -794,6 +794,7 @@ body.timers .reading-only{ display: none !important; }
 .tm-reset[hidden]{ display: block; visibility: hidden; }   /* keeps its place, so nothing shifts */
 .tm-left{
   grid-area: left; justify-self: center;
+  visibility: hidden;   /* hidden for now: it still counts down and keeps its place, it just isn't shown */
   font-size: 20px; font-weight: 400; line-height: 1.2;
   font-variant-numeric: tabular-nums; color: var(--ink-soft);
 }
