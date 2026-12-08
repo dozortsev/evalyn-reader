@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Evalyn Reader</title>
-<meta name="claude:search" content="A children's learning app with tabs for reading a story a sentence at a time, simple maths, a spinning globe of words with phonics underlines and tracing letters, and a tooth-brushing hourglass timer. A child taps words and sentences, picks a random word to copy, and watches the timer. Soft colours in day and evening themes, like a reading and phonics app for early readers.">
+<meta name="claude:search" content="A children's learning app with tabs for reading a story a sentence at a time, simple maths, a spinning globe of words with phonics underlines and tracing letters, a feelings check-in in the school's zone colours, an endless calm breathing circle, and a tooth-brushing hourglass timer. A child taps words and sentences, picks a random word to copy, says how she feels and picks something to try, and watches the timer. Soft colours in day and evening themes, like a reading and phonics app for early readers.">
 
 <script>
 /* day or evening before the first paint, so a dark device never flashes white (the main script keeps it up to date) */
@@ -236,6 +236,8 @@ body.open #scrim{ opacity: 1; pointer-events: auto; }
 #settingsBtn:hover{ background: var(--chrome); color: var(--ink); }
 #settingsBtn svg{ display: block; transition: transform .42s cubic-bezier(.32,.72,0,1); }
 body.open #settingsBtn svg{ transform: rotate(180deg); }
+#settingsBtn .burger{ display: none; }
+body.open #settingsBtn .burger{ transform: none; }
 
 #sheet{
   position: fixed;
@@ -823,17 +825,146 @@ body.timers .reading-only{ display: none !important; }
   .tm-glass{ width: max(150px, calc((100vh - 76px) * .667)); width: max(150px, calc((100dvh - 76px) * .667)); }
 }
 
-/* in maths, words, bedtime and timers the settings sheet only carries what they use */
+/* ---------- check-in and breath, in the Zones of Regulation colours school uses ---------- */
+
+#checkin, #breath{
+  --zb: #D5E7FA; --zg: #D6EFD0; --zy: #FFEDA6; --zr: #F8D0CB;              /* the feeling tiles */
+  --zb-bg: #EDF5FD; --zg-bg: #EEF8EA; --zy-bg: #FFF8DA; --zr-bg: #FDEEEC;  /* the whole screen */
+  --zb-dot: #3B86DB; --zg-dot: #45A457; --zy-dot: #E2AE0C; --zr-dot: #DE4B40;
+  display: none; position: relative;
+  min-height: 100vh; min-height: 100dvh;
+  padding: calc(env(safe-area-inset-top,0px) + 64px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);
+  flex-direction: column; align-items: center;
+  background-color: var(--bg);
+  transition: background-color .8s ease;
+}
+:root[data-surface="evening"] #checkin,
+:root[data-surface="evening"] #breath{
+  --zb: rgba(92,152,235,.22); --zg: rgba(92,190,118,.2); --zy: rgba(240,205,72,.2); --zr: rgba(240,98,88,.22);
+  --zb-bg: #151F2C; --zg-bg: #15221A; --zy-bg: #242215; --zr-bg: #28191B;
+  --zb-dot: #70AEF4; --zg-dot: #6DCB80; --zy-dot: #F1CB4C; --zr-dot: #F27F74;
+}
+body.checkin #checkin,
+body.breath #breath{ display: flex; }
+body.checkin #stage, body.checkin #count, body.checkin .reading-only,
+body.breath #stage, body.breath #count, body.breath .reading-only{ display: none !important; }
+#checkin [hidden], #breath [hidden]{ display: none !important; }
+#breath{ background-color: var(--zg-bg); }
+#checkin[data-zone="blue"]{ background-color: var(--zb-bg); --dot: var(--zb-dot); }
+#checkin[data-zone="green"]{ background-color: var(--zg-bg); --dot: var(--zg-dot); }
+#checkin[data-zone="yellow"]{ background-color: var(--zy-bg); --dot: var(--zy-dot); }
+#checkin[data-zone="red"]{ background-color: var(--zr-bg); --dot: var(--zr-dot); }
+
+/* calm emoji drift slowly, silly ones bounce */
+.ci-sky{ position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.ci-sky span{ position: absolute; line-height: 1; transform: translate(-50%, -50%); }
+.ci-sky .drift{ opacity: .45; animation: ciDrift 16s ease-in-out infinite alternate; }
+.ci-sky .bounce{ animation: ciBounce .6s ease-in-out infinite alternate; }
+@keyframes ciDrift{
+  from{ transform: translate(-50%, -50%) rotate(-6deg); }
+  to{ transform: translate(calc(-50% + 16px), calc(-50% - 28px)) rotate(6deg); }
+}
+@keyframes ciBounce{
+  from{ transform: translate(-50%, -50%) rotate(-14deg); }
+  to{ transform: translate(-50%, calc(-50% - 30px)) rotate(14deg) scale(1.12); }
+}
+@keyframes ciFloat{ to{ transform: translateY(-10px); } }
+@keyframes ciWobble{ from{ transform: rotate(-6deg); } to{ transform: rotate(6deg) scale(1.08); } }
+
+.ci, .ci-foot{ position: relative; }
+.ci{ flex: 1; width: 100%; max-width: 620px; display: flex; align-items: center; justify-content: center; text-align: center; }
+.ci-view{ display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 1.8vh, 16px); width: 100%; }
+.ci-title{ margin: 0; font-size: clamp(24px, 6.4vw, 36px); line-height: 1.2; font-weight: 600; }
+.ci-sub{ margin: 0; max-width: 28ch; font-size: clamp(17px, 4.6vw, 21px); line-height: 1.35; }
+.ci-sub:empty{ display: none; }
+.ci-sub.big{ font-size: clamp(22px, 6vw, 30px); font-weight: 700; }
+.ci-note{ margin: 0; font-size: 13px; color: var(--ink-soft); }
+.ci-face{ font-size: clamp(88px, min(28vw, 20vh), 170px); line-height: 1; }
+.ci-face, .ci-tile .e, .ci-breath span, .ci-sky span{ font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.ci-face.pop{ animation: pop .55s cubic-bezier(.2,1.5,.4,1) both; }
+.ci-face.float{ animation: ciFloat 2.4s ease-in-out infinite alternate; }
+.ci-zone{ margin: 0; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink-soft); }
+.ci-zone i{ width: 12px; height: 12px; border-radius: 50%; background: var(--dot); }
+
+/* the nine feelings, and the things to try */
+.ci-grid{
+  --t: clamp(76px, min(27vw, calc((100vh - 300px) / 3)), 128px);
+  display: grid; grid-template-columns: repeat(3, var(--t)); gap: clamp(8px, 2.4vw, 14px);
+}
+.ci-tools{ --t: clamp(84px, 26vw, 112px); display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.ci-tile{
+  width: var(--t); height: var(--t); padding: 4px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3em;
+  border: 0; border-radius: 22px;
+  font-size: max(12px, calc(var(--t) * .13)); font-weight: 600; line-height: 1.1; color: var(--ink);
+  background: var(--track);
+  transition: transform .15s ease, opacity .2s ease;
+}
+.ci-tile .e{ font-size: calc(var(--t) * .46); line-height: 1; }
+.ci-tile:active{ transform: scale(.94); }
+.ci-tile[data-zone="blue"]{ background: var(--zb); }
+.ci-tile[data-zone="green"]{ background: var(--zg); }
+.ci-tile[data-zone="yellow"]{ background: var(--zy); }
+.ci-tile[data-zone="red"]{ background: var(--zr); }
+.ci-tools .ci-tile{ height: calc(var(--t) * .84); background: var(--bg); box-shadow: 0 0 0 1px var(--rule), 0 10px 24px -16px var(--hover-shadow); }
+.ci-tools .ci-tile .e{ font-size: calc(var(--t) * .36); }
+.ci-tools .ci-tile.tried{ opacity: .5; }
+.ci-try{ display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 4px; }
+.ci-try-h{ margin: 0; font-size: 15px; font-weight: 600; color: var(--ink-soft); }
+
+/* breath: the circle grows as she smells the flower and shrinks slowly as she blows out the candle */
+.ci-breathing, .ci-tool{ display: flex; flex-direction: column; align-items: center; gap: clamp(10px, 2vh, 18px); }
+.ci-breath{
+  --b: min(70vw, 46vh, 340px);
+  width: var(--b); height: var(--b); border-radius: 50%;
+  display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 38%, var(--bg), var(--zg) 72%);
+  box-shadow: 0 0 0 12px var(--zg), 0 24px 60px -24px var(--zg-dot);
+  transform: scale(.5);
+  transition: transform var(--d, 4.5s) ease-in-out;
+}
+.ci-breath.in{ transform: scale(1); }
+.ci-breath span{ font-size: calc(var(--b) * .3); line-height: 1; }
+/* the flower and the candle, and their words, melt into each other over the same breath as the circle;
+   most of the change comes in the first second, so the picture still leads the breath */
+.br-e, .br-say span{ grid-area: 1 / 1; opacity: 0; transition: opacity var(--d, 4.5s) cubic-bezier(.15,.85,.35,1), transform var(--d, 4.5s) cubic-bezier(.15,.85,.35,1); }
+.br-e{ transform: scale(.8); }
+.br-e.on, .br-say span.on{ opacity: 1; transform: none; }
+.br-say{ display: grid; }
+.br-time{ font-size: 17px; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.ci-silly{ margin: 0; font-family: "Andika", Georgia, serif; font-size: clamp(56px, 16vw, 110px); font-weight: 700; line-height: 1.1; animation: ciWobble .5s ease-in-out infinite alternate; }
+
+/* Back (Done once she has gone to try something), and the Silly | Calm switch */
+.ci-foot{ display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; padding-top: 12px; }
+.ci-back{ border-radius: 999px; padding: 9px 16px; font-size: 15px; font-weight: 600; color: var(--ink-soft); background: var(--bg); }
+#brGo{ transition: font-size .4s ease, padding .4s ease, background-color .15s ease; }
+#brGo.big{ font-size: 30px; padding: 18px 32px; }   /* Start is twice the size of Done */
+.ci-switch{ display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--track); }
+.ci-switch button{ border: 0; border-radius: 999px; background: transparent; padding: 8px 16px; font-size: 15px; font-weight: 600; line-height: 1.2; white-space: nowrap; color: var(--ink-soft); }
+.ci-switch button[aria-pressed="true"]{ background: var(--ink); color: var(--bg); }
+
+/* landscape phones: the nine feelings in one row */
+@media (orientation: landscape) and (max-height: 640px){
+  #checkin, #breath{ padding-top: calc(env(safe-area-inset-top,0px) + 56px); padding-bottom: calc(env(safe-area-inset-bottom,0px) + 8px); }
+  .ci-grid{ --t: min(calc((100vw - 140px) / 9), 104px); grid-template-columns: repeat(9, var(--t)); }
+  .ci-face{ font-size: clamp(64px, 20vh, 110px); }
+  .ci-breath{ --b: min(52vh, 260px); }
+}
+
+/* in maths, words, bedtime, check-in, breath and timers the settings sheet only carries what they use */
 @media (min-width: 720px){
   body.maths #panel,
   body.words #panel,
   body.bedtime #panel,
+  body.checkin #panel,
+  body.breath #panel,
   body.timers #panel{ grid-template-columns: minmax(0,1fr); max-width: 460px; }
 }
 
 @media (prefers-reduced-motion: reduce){
   *{ transition-duration:.01ms !important; animation-duration:.01ms !important; }
   .answer.empty::after{ animation: none; }
+  .ci-sky span, .ci-silly, .ci-face.float{ animation: none !important; }
 }
 
 /* ---------- phones and narrow windows ---------- */
@@ -843,12 +974,14 @@ body.timers .reading-only{ display: none !important; }
   #editor .acts{ flex-direction: column; }
 }
 
-/* five modes and Settings across the top of a phone: the type and spacing shrink with
-   the screen, so the bar fits from 320px wide up (checked with Lexend itself) */
-@media (max-width: 519px){
+/* six modes and Settings across the top of a phone: the type and spacing shrink with the
+   screen and Settings becomes a burger, so the bar fits from 320px wide up */
+@media (max-width: 599px){
   #topbar{ gap: clamp(3px, 1.25vw, 6px); }
   #modes button{ padding: 5px clamp(3px, calc(3vw - 7.2px), 6px); font-size: min(11px, 2.85vw); letter-spacing: 0; }
-  #settingsBtn{ padding: 8px clamp(5px, 1.8vw, 9px) 8px clamp(6px, 2.1vw, 10px); gap: clamp(3px, 1vw, 5px); font-size: min(11px, 2.85vw); letter-spacing: 0; }
+  #settingsBtn{ padding: 8px clamp(8px, 2.4vw, 11px); }
+  #settingsBtn > span, #settingsBtn > svg:not(.burger){ display: none; }
+  #settingsBtn .burger{ display: block; }
 }
 </style>
 </head>
@@ -953,6 +1086,62 @@ body.timers .reading-only{ display: none !important; }
   </div>
 </main>
 
+<main id="checkin" aria-label="Check-in">
+  <div class="ci-sky" id="ciSky" aria-hidden="true"></div>
+  <div class="ci">
+    <section class="ci-view" id="ciAsk">
+      <h2 class="ci-title" id="ciAskTitle">How do you feel?</h2>
+      <div class="ci-grid" id="ciGrid"></div>
+      <p class="ci-note" id="ciNote">Grown-ups can have a go too.</p>
+    </section>
+    <section class="ci-view" id="ciSaid" hidden>
+      <div class="ci-face" id="ciFace" aria-hidden="true"></div>
+      <h2 class="ci-title" id="ciSay" aria-live="polite"></h2>
+      <p class="ci-zone" id="ciZone"></p>
+      <p class="ci-sub" id="ciSub"></p>
+      <div class="ci-try" id="ciTry">
+        <p class="ci-try-h">I can try&#x2026;</p>
+        <div class="ci-tools" id="ciTools"></div>
+      </div>
+    </section>
+    <section class="ci-view" id="ciDo" hidden>
+      <div class="ci-tool">
+        <div class="ci-face float" id="ciToolE" aria-hidden="true"></div>
+        <h2 class="ci-title" id="ciToolSay"></h2>
+        <p class="ci-sub" id="ciToolHint"></p>
+      </div>
+    </section>
+    <section class="ci-view" id="ciSilly" hidden>
+      <h2 class="ci-silly">Silly!</h2>
+      <p class="ci-sub">Can you flip to calm?</p>
+    </section>
+  </div>
+  <div class="ci-foot">
+    <button class="ci-back" id="ciBack" hidden>&#x2190; Back</button>
+    <div class="ci-switch" id="ciSwitch" role="group" aria-label="Silly or calm">
+      <button data-scene="silly" aria-pressed="false">&#x1F92A; Silly</button>
+      <button data-scene="calm" aria-pressed="false">&#x1F60C; Calm</button>
+    </div>
+  </div>
+</main>
+
+<main id="breath" aria-label="Breath">
+  <div class="ci-sky" id="brSky" aria-hidden="true"></div>
+  <div class="ci">
+    <div class="ci-breathing">
+      <div class="ci-breath" id="brCircle">
+        <span class="br-e on" id="brFlower" aria-hidden="true">&#x1F338;</span>
+        <span class="br-e" id="brCandle" aria-hidden="true">&#x1F56F;&#xFE0F;</span>
+      </div>
+      <p class="ci-sub br-say"><span class="on" id="brReady">Get comfy&#x2026;</span><span id="brIn">Smell the flower&#x2026;</span><span id="brOut">Blow out the candle&#x2026;</span></p>
+      <div class="br-time" id="brTime">0:00</div>
+    </div>
+  </div>
+  <div class="ci-foot">
+    <button class="ci-back big" id="brGo">Start</button>
+  </div>
+</main>
+
 <div id="scrim"></div>
 
 <div id="topbar">
@@ -961,9 +1150,12 @@ body.timers .reading-only{ display: none !important; }
     <button id="modeMaths" aria-pressed="false">Maths</button>
     <button id="modeWords" aria-pressed="false">Words</button>
     <button id="modeBedtime" aria-pressed="false" hidden>Bedtime</button>
+    <button id="modeCheckin" aria-pressed="false" hidden>Check-in</button>
+    <button id="modeBreath" aria-pressed="false">Breath</button>
     <button id="modeTimers" aria-pressed="false" aria-label="Timer"><span aria-hidden="true">&#x1FAA5;&#x1F62C;</span></button>
   </div>
-  <button id="settingsBtn" aria-controls="sheet" aria-expanded="false">
+  <button id="settingsBtn" aria-controls="sheet" aria-expanded="false" aria-label="Settings">
+    <svg class="burger" width="14" height="10" viewBox="0 0 14 10" aria-hidden="true"><path d="M1 1h12M1 5h12M1 9h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
     <span>Settings</span>
     <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </button>
@@ -1443,6 +1635,8 @@ function setSheet(open){
   $("maths").inert = open;
   $("words").inert = open;
   $("bedtime").inert = open;
+  $("checkin").inert = open;
+  $("breath").inert = open;
   $("timers").inert = open;
 }
 
@@ -3026,26 +3220,236 @@ var Timers = (function(){
   return { activate: activate, toggle: toggle, state: function(){ return state; } };
 })();
 
-/* ---------------- Reading | Maths | Words | Bedtime | Timers ---------------- */
+/* ---------------- check-in and breath ---------------- */
+
+/* the calm emoji that drift behind Breath, and behind the things to try */
+var CALM = ["😌", "🧘‍♀️", "📚", "🌿", "🫶", "👃", "🦋", "🪷", "🌻", "🩵", "💛", "✍️", "🙏", "💡", "💦"];
+
+/* emoji spread over a screen on a loose grid, shuffled: calm ones drift, silly ones bounce (no set: empty) */
+function fillSky(el, set, cls, n){
+  var html = "", rows = n / 4, slow = cls === "drift", pick = set ? set.slice() : [];
+  for (var j = pick.length - 1; j > 0; j--){ var r = Math.floor(Math.random() * (j + 1)), t = pick[j]; pick[j] = pick[r]; pick[r] = t; }
+  for (var i = 0; pick.length && i < n; i++){
+    html += '<span class="' + cls + '" style="left:' + ((i % 4 + .15 + Math.random() * .7) * 25).toFixed(1) +
+            '%;top:' + ((Math.floor(i / 4) + .15 + Math.random() * .7) * 100 / rows).toFixed(1) +
+            '%;font-size:' + Math.round(26 + Math.random() * 24) + 'px;animation-duration:' +
+            (slow ? 12 + Math.random() * 8 : .45 + Math.random() * .4).toFixed(2) + 's;animation-delay:-' +
+            (Math.random() * (slow ? 20 : 1)).toFixed(2) + 's">' + pick[i % pick.length] + '</span>';
+  }
+  el.innerHTML = html;
+}
+
+/* Check-in. Like the Zones of Regulation at school: she names the feeling,
+   picks something to try, then checks how she feels now, so she learns what
+   helps her. No scores, nothing saved. Silly shows her what calm is not. */
+var Checkin = (function(){
+  var FEEL = [   /* in the school chart's order: blue, green, yellow, red */
+    { k: "tired", e: "😴", z: "blue" }, { k: "sad", e: "😢", z: "blue" },
+    { k: "happy", e: "😊", z: "green" }, { k: "calm", e: "😌", z: "green" },
+    { k: "excited", e: "🤩", z: "yellow" }, { k: "silly", e: "🤪", z: "yellow" }, { k: "worried", e: "😟", z: "yellow" },
+    { k: "scared", e: "😨", z: "red" }, { k: "angry", e: "😡", z: "red" }
+  ];
+  var TOOLS = [   /* the school's "I can try…" cards, and a cuddle */
+    { k: "stretch", e: "🙆‍♀️", name: "Stretch", say: "Have a big stretch", hint: "Reach up high, then touch your toes.", helped: "Stretching helped!" },
+    { k: "water", e: "💧", name: "Drink water", say: "Have a drink of water", hint: "Little sips.", helped: "Drinking water helped!" },
+    { k: "breaths", e: "😮‍💨", name: "Deep breaths", helped: "Deep breaths helped!" },
+    { k: "break", e: "🛋️", name: "Take a break", say: "Take a quiet break", hint: "Sit somewhere cosy for a little while.", helped: "Taking a break helped!" },
+    { k: "cuddle", e: "🤗", name: "A cuddle", say: "Get a big cuddle", hint: "Find a grown-up.", helped: "A cuddle helped!" }
+  ];
+  var ZONE = { blue: "Blue", green: "Green", yellow: "Yellow", red: "Red" };
+  var SILLY = ["🤪", "🙃", "🤯", "🫠", "🤡"];
+
+  var main = $("checkin"), sky = $("ciSky"), foot = $("ciBack");
+  var first = null, tool = null, tried = [], asking = false, back = false, built = false;
+
+  function find(list, k){ for (var i = 0; i < list.length; i++) if (list[i].k === k) return list[i]; return null; }
+  function tile(x, zone){
+    return '<button class="ci-tile"' + (zone ? ' data-zone="' + zone + '"' : '') + ' data-k="' + x.k + '"><span class="e" aria-hidden="true">' +
+           x.e + '</span>' + (x.name || x.k) + '</button>';
+  }
+
+  /* one view at a time, the screen in its zone's colour; sw: the Silly | Calm switch ("" hides it).
+     The button at the bottom says Back, or Done once she has gone to try something. */
+  function view(id, zone, sw){
+    ["ciAsk", "ciSaid", "ciDo", "ciSilly"].forEach(function(v){ $(v).hidden = v !== id; });
+    main.setAttribute("data-zone", zone || "");
+    $("ciSwitch").hidden = !sw;
+    [].forEach.call($("ciSwitch").children, function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-scene") === sw ? "true" : "false"); });
+    foot.hidden = id === "ciAsk" && !asking;
+    foot.textContent = id === "ciDo" ? "Done" : "← Back";
+    window.scrollTo(0, 0);
+  }
+
+  function home(){ first = null; tool = null; tried = []; ask(false); }
+  function ask(again){
+    asking = again;
+    $("ciAskTitle").textContent = again ? "How do you feel now?" : "How do you feel?";
+    $("ciNote").hidden = again;
+    fillSky(sky, null);
+    view("ciAsk", "", again ? "" : "none");
+  }
+
+  /* say the feeling back; after trying something, say what helped */
+  function pick(k){
+    var f = find(FEEL, k), was = asking ? first : null, how;
+    if (!was){ first = f; tool = null; tried = []; }
+    if (f.z === "green") how = was && was.z !== "green" && tool ? "helped" : "lovely";
+    else how = was ? "again" : "first";
+    asking = false;
+    fillSky(sky, null);
+    view("ciSaid", f.z, "");
+    var face = $("ciFace");
+    face.textContent = f.e; face.classList.remove("pop"); void face.offsetWidth; face.classList.add("pop");
+    $("ciSay").textContent = how === "helped" ? "You were " + was.k + ". Now you feel " + f.k + "." : "You feel " + f.k + ".";
+    $("ciZone").innerHTML = "<i></i>" + ZONE[f.z] + " zone · " + (f.z === "green" ? "that’s lovely" : "that’s okay");
+    $("ciSub").textContent = how === "helped" ? tool.helped + " 💚" : how === "lovely" ? "What made you feel " + f.k + "?" :
+                             how === "again" ? "Let’s try another one, or find a grown-up." : "What might help?";
+    $("ciSub").classList.toggle("big", how === "helped");
+    $("ciTry").hidden = f.z === "green";
+    [].forEach.call($("ciTools").children, function(b){ b.classList.toggle("tried", tried.indexOf(b.getAttribute("data-k")) >= 0); });
+  }
+
+  /* deep breaths go to the Breath tab (back here, it asks how she feels now); the rest are done away from the screen */
+  function tryTool(k){
+    tool = find(TOOLS, k);
+    if (tried.indexOf(k) < 0) tried.push(k);
+    if (k === "breaths"){ Breath.open(); return; }
+    fillSky(sky, CALM, "drift", 20);
+    view("ciDo", "green", "");
+    $("ciToolE").textContent = tool.e; $("ciToolSay").textContent = tool.say; $("ciToolHint").textContent = tool.hint;
+  }
+
+  function silly(){
+    fillSky(sky, SILLY, "bounce", 16);
+    view("ciSilly", "yellow", "silly");
+  }
+
+  /* she started breathing from a check-in: back on this tab, ask How do you feel now? */
+  function resume(){
+    tool = find(TOOLS, "breaths");
+    back = true;
+  }
+
+  $("ciGrid").addEventListener("click", function(e){ var b = e.target.closest("[data-k]"); if (b) pick(b.getAttribute("data-k")); });
+  $("ciTools").addEventListener("click", function(e){ var b = e.target.closest("[data-k]"); if (b) tryTool(b.getAttribute("data-k")); });
+  $("ciSwitch").addEventListener("click", function(e){
+    var b = e.target.closest("[data-scene]");
+    if (b){ if (b.getAttribute("data-scene") === "silly") silly(); else Breath.open(); }
+  });
+  foot.addEventListener("click", function(){ if ($("ciDo").hidden) home(); else ask(true); });
+
+  function activate(on){
+    if (!on){ if (mode !== "breath") back = false; return; }   /* gone anywhere but Breath: start afresh */
+    if (!built){
+      $("ciGrid").innerHTML = FEEL.map(function(f){ return tile(f, f.z); }).join("");
+      $("ciTools").innerHTML = TOOLS.map(function(x){ return tile(x); }).join("");
+      built = true;
+    }
+    if (back){ back = false; ask(true); } else home();   /* otherwise the tab always opens on How do you feel? */
+  }
+
+  return { activate: activate, resume: resume };
+})();
+
+/* Breath: smell the flower, blow out the candle, for as long as she likes.
+   It waits on Start so she can get comfy first, and a stopwatch counts up
+   while she breathes. Done stops it all and stays here. */
+var Breath = (function(){
+  var IN = 4500, OUT = 5500;   /* breathe in, then a longer, slower out */
+  var main = $("breath"), circle = $("brCircle"), go = $("brGo"), clock = $("brTime");
+  var timer = 0, ticker = 0, t0 = 0, running = false, fromCheckin = false, lock = null;
+
+  function show(inhale){
+    circle.classList.toggle("in", inhale);
+    $("brFlower").classList.toggle("on", inhale); $("brCandle").classList.toggle("on", !inhale);
+    $("brReady").classList.remove("on");
+    $("brIn").classList.toggle("on", inhale); $("brOut").classList.toggle("on", !inhale);
+  }
+  function step(inhale){
+    main.style.setProperty("--d", (inhale ? IN : OUT) + "ms");
+    show(inhale);
+    timer = setTimeout(function(){ step(!inhale); }, inhale ? IN : OUT);
+  }
+  function tick(){
+    var s = Math.floor((Date.now() - t0) / 1000), text = Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + s % 60;
+    if (clock.textContent !== text) clock.textContent = text;
+  }
+
+  /* the screen stays awake while she breathes */
+  function hold(want){
+    if (want){
+      if (lock || !navigator.wakeLock || !navigator.wakeLock.request) return;
+      navigator.wakeLock.request("screen").then(function(l){
+        if (!running){ l.release(); return; }
+        lock = l;
+        l.addEventListener("release", function(){ if (lock === l) lock = null; });
+      }, function(){});
+    } else if (lock){
+      var l = lock; lock = null;
+      l.release().catch(function(){});
+    }
+  }
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden && running) hold(true); });
+
+  /* at rest: a small circle with the flower in it, Get comfy… and Start (d: how long it takes to settle) */
+  function rest(d){
+    running = false;
+    clearTimeout(timer); clearInterval(ticker);
+    main.style.setProperty("--d", d);
+    circle.classList.remove("in");
+    $("brFlower").classList.add("on"); $("brCandle").classList.remove("on");
+    $("brReady").classList.add("on"); $("brIn").classList.remove("on"); $("brOut").classList.remove("on");
+    go.textContent = "Start"; go.classList.add("big");
+    void circle.offsetWidth;
+    hold(false);
+  }
+
+  go.addEventListener("click", function(){
+    if (running){ tick(); rest("1.5s"); return; }                /* Done: settle down, the time stays up */
+    running = true;
+    if (fromCheckin) Checkin.resume();
+    t0 = Date.now(); clock.textContent = "0:00"; ticker = setInterval(tick, 250);
+    go.textContent = "Done"; go.classList.remove("big");
+    hold(true);
+    step(true);
+  });
+
+  function activate(yes){
+    if (yes) fillSky($("brSky"), CALM, "drift", 20); else fromCheckin = false;
+    rest("0s");
+    clock.textContent = "0:00";
+  }
+  function open(){ fromCheckin = true; setMode("breath"); }   /* from a check-in */
+
+  return { activate: activate, open: open };
+})();
+
+/* ---------------- Reading | Maths | Words | Check-in | Breath | Timers (Bedtime hidden) ---------------- */
 
 var mode = "reading";
 
 function setMode(m){
-  mode = (m === "maths" || m === "words" || m === "timers") ? m : "reading";   /* Bedtime is hidden for now: a saved "bedtime" opens Reading */
+  mode = (m === "maths" || m === "words" || m === "breath" || m === "timers") ? m : "reading";   /* Bedtime and Check-in are hidden for now: a saved one opens Reading */
   document.body.classList.toggle("maths", mode === "maths");
   document.body.classList.toggle("words", mode === "words");
   document.body.classList.toggle("bedtime", mode === "bedtime");
+  document.body.classList.toggle("checkin", mode === "checkin");
+  document.body.classList.toggle("breath", mode === "breath");
   document.body.classList.toggle("timers", mode === "timers");
   $("modeReading").setAttribute("aria-pressed", mode === "reading" ? "true" : "false");
   $("modeMaths").setAttribute("aria-pressed", mode === "maths" ? "true" : "false");
   $("modeWords").setAttribute("aria-pressed", mode === "words" ? "true" : "false");
   $("modeBedtime").setAttribute("aria-pressed", mode === "bedtime" ? "true" : "false");
+  $("modeCheckin").setAttribute("aria-pressed", mode === "checkin" ? "true" : "false");
+  $("modeBreath").setAttribute("aria-pressed", mode === "breath" ? "true" : "false");
   $("modeTimers").setAttribute("aria-pressed", mode === "timers" ? "true" : "false");
   stopAll(); clearWord(); setLive(-1);
   setSheet(false);
   if (mode === "maths" && !M.nums.length) newSum();
   Words.activate(mode === "words");
   Bedtime.activate(mode === "bedtime");
+  Checkin.activate(mode === "checkin");
+  Breath.activate(mode === "breath");
   Timers.activate(mode === "timers");
   window.scrollTo(0, 0);
   store("mode", mode);
@@ -3054,6 +3458,8 @@ $("modeReading").addEventListener("click", function(){ setMode("reading"); });
 $("modeMaths").addEventListener("click", function(){ setMode("maths"); });
 $("modeWords").addEventListener("click", function(){ setMode("words"); });
 $("modeBedtime").addEventListener("click", function(){ setMode("bedtime"); });
+$("modeCheckin").addEventListener("click", function(){ setMode("checkin"); });
+$("modeBreath").addEventListener("click", function(){ setMode("breath"); });
 $("modeTimers").addEventListener("click", function(){ setMode("timers"); });
 
 /* editor */
