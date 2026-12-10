@@ -872,10 +872,10 @@ body.checkin #stage, body.checkin #count, body.checkin .reading-only,
 body.breath #stage, body.breath #count, body.breath .reading-only{ display: none !important; }
 #checkin [hidden], #breath [hidden]{ display: none !important; }
 #breath{ background-color: var(--zg-bg); }
-#checkin[data-zone="blue"]{ background-color: var(--zb-bg); --dot: var(--zb-dot); }
-#checkin[data-zone="green"]{ background-color: var(--zg-bg); --dot: var(--zg-dot); }
-#checkin[data-zone="yellow"]{ background-color: var(--zy-bg); --dot: var(--zy-dot); }
-#checkin[data-zone="red"]{ background-color: var(--zr-bg); --dot: var(--zr-dot); }
+#checkin[data-zone="blue"]{ background-color: var(--zb-bg); }
+#checkin[data-zone="green"]{ background-color: var(--zg-bg); }
+#checkin[data-zone="yellow"]{ background-color: var(--zy-bg); }
+#checkin[data-zone="red"]{ background-color: var(--zr-bg); }
 
 /* calm emoji drift slowly, silly ones bounce */
 .ci-sky{ position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
@@ -905,8 +905,6 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
 .ci-face.pop{ animation: pop .55s cubic-bezier(.2,1.5,.4,1) both; }
 .ci-face.float{ animation: ciFloat 2.4s ease-in-out infinite alternate; }
 .ci-silly{ margin: 0; font-family: "Andika", Georgia, serif; font-size: clamp(56px, 16vw, 110px); font-weight: 700; line-height: 1.1; animation: ciWobble .5s ease-in-out infinite alternate; }
-.ci-zone{ margin: 0; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink-soft); }
-.ci-zone i{ width: 12px; height: 12px; border-radius: 50%; background: var(--dot); }
 
 /* the nine feelings, and the things to try */
 .ci-grid{
@@ -943,13 +941,13 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
   background: radial-gradient(circle at 50% 38%, var(--bg), var(--zg) 72%);
   box-shadow: 0 0 0 12px var(--zg), 0 24px 60px -24px var(--zg-dot);
   transform: scale(.5);
-  transition: transform var(--d, 4.5s) ease-in-out;
+  transition: transform var(--d, 3.5s) ease-in-out;
 }
 .ci-breath.in{ transform: scale(1); }
 .ci-breath span{ font-size: calc(var(--b) * .3); line-height: 1; }
 /* the flower and the candle, and their words, melt into each other over the same breath as the circle;
    most of the change comes in the first second, so the picture still leads the breath */
-.br-e, .br-say span{ grid-area: 1 / 1; opacity: 0; transition: opacity var(--d, 4.5s) cubic-bezier(.15,.85,.35,1), transform var(--d, 4.5s) cubic-bezier(.15,.85,.35,1); }
+.br-e, .br-say span{ grid-area: 1 / 1; opacity: 0; transition: opacity var(--d, 3.5s) cubic-bezier(.15,.85,.35,1), transform var(--d, 3.5s) cubic-bezier(.15,.85,.35,1); }
 .br-e{ transform: scale(.8); }
 .br-e.on, .br-say span.on{ opacity: 1; transform: none; }
 .br-say{ display: grid; }
@@ -1117,7 +1115,7 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
     <section class="ci-view" id="ciSaid" hidden>
       <div class="ci-face" id="ciFace" aria-hidden="true"></div>
       <h2 class="ci-title" id="ciSay" aria-live="polite"></h2>
-      <p class="ci-zone" id="ciZone"></p>
+      <p class="ci-sub" id="ciWhy"></p>
       <p class="ci-sub" id="ciSub"></p>
       <div class="ci-try" id="ciTry">
         <p class="ci-try-h">I can try&#x2026;</p>
@@ -3275,12 +3273,11 @@ var Checkin = (function(){
     { k: "water", e: "💧", name: "Drink water", say: "Have a drink of water", hint: "Little sips.", helped: "Drinking water helped!" },
     { k: "snack", e: "🍎", name: "A snack", say: "Have a snack", hint: "Maybe some fruit.", helped: "A snack helped!" },
     { k: "sleep", e: "🛌", name: "Sleep", say: "Have a little sleep", hint: "Lie down and close your eyes.", helped: "Sleep helped!", sky: ["💤", "😴"] },
-    { k: "breaths", e: "😮‍💨", name: "Deep breaths", helped: "Deep breaths helped!" },
+    { k: "breaths", e: "😌", name: "Deep breaths", helped: "Deep breaths helped!" },
     { k: "break", e: "🛋️", name: "Take a break", say: "Take a quiet break", hint: "Sit somewhere cosy for a little while.", helped: "Taking a break helped!" },
     { k: "walk", e: "🌳", big: "🌳🚶‍♀️", name: "A walk", say: "Go for a walk", hint: "Some fresh air outside.", helped: "A walk helped!" },
     { k: "hug", e: "🤗", name: "A hug", say: "Get a big hug", hint: "Find a grown-up.", helped: "A hug helped!" }
   ];
-  var ZONE = { blue: "Blue", green: "Green", yellow: "Yellow", red: "Red" };
   var SILLY = ["🤪", "🙃", "🤯", "🫠", "🤡"];
 
   var main = $("checkin"), sky = $("ciSky"), foot = $("ciBack");
@@ -3316,6 +3313,7 @@ var Checkin = (function(){
     var f = find(FEEL, k), was = asking ? first : null, how;
     if (!was){ first = f; tool = null; tried = []; }
     if (f.z === "green") how = was && was.z !== "green" && tool ? "helped" : "lovely";
+    else if (f.k === "excited") how = "share";          /* a happy kind of yellow: nothing to fix, just tell us */
     else how = was ? "again" : "first";
     asking = false;
     if (f.k === "silly"){                          /* silly first gets three seconds of bouncing faces */
@@ -3332,11 +3330,12 @@ var Checkin = (function(){
     var face = $("ciFace");
     face.textContent = f.e; face.classList.remove("pop"); void face.offsetWidth; face.classList.add("pop");
     $("ciSay").textContent = how === "helped" ? "You were " + was.k + ". Now you feel " + f.k + "." : "You feel " + f.k + ".";
-    $("ciZone").innerHTML = "<i></i>" + ZONE[f.z] + " zone · " + (f.z === "green" ? "that’s lovely" : "that’s okay");
     $("ciSub").textContent = how === "helped" ? tool.helped + " 💚" : how === "lovely" ? "What made you feel " + f.k + "?" :
+                             how === "share" ? "Great! Tell us more. What made you excited?" :
                              how === "again" ? "Let’s try another one, or find a grown-up." : "What might help?";
+    $("ciWhy").textContent = how === "first" && f.k === "sad" ? "Oh no! Why? What made you sad? Please tell me." : "";
     $("ciSub").classList.toggle("big", how === "helped");
-    $("ciTry").hidden = f.z === "green";
+    $("ciTry").hidden = f.z === "green" || how === "share";
     [].forEach.call($("ciTools").children, function(b){ b.classList.toggle("tried", tried.indexOf(b.getAttribute("data-k")) >= 0); });
   }
 
@@ -3377,7 +3376,7 @@ var Checkin = (function(){
    It waits on Start so she can get comfy first, and a stopwatch counts up
    while she breathes. Done stops it all and stays here. */
 var Breath = (function(){
-  var IN = 4500, OUT = 5500;   /* breathe in, then a longer, slower out */
+  var IN = 3500, OUT = 4500;   /* breathe in, then a longer, slower out */
   var main = $("breath"), circle = $("brCircle"), go = $("brGo"), clock = $("brTime");
   var timer = 0, ticker = 0, t0 = 0, running = false, fromCheckin = false, lock = null;
 
