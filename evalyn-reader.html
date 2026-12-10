@@ -1185,7 +1185,6 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
     <hr class="reading-only">
 
     <div class="group reading-only">
-      <label class="field"><span>Speed</span><input id="rate" type="range" min=".4" max="1.2" step=".05" value=".8"></label>
       <label class="field"><span>Size</span><input id="size" type="range" min="24" max="120" step="2" value="56"></label>
       <label class="field"><span>Line width</span><input id="measure" type="range" min="10" max="60" step="1" value="26"></label>
       <label class="field"><span>Word gap</span><input id="gap" type="range" min="0" max="45" step="1" value="14"></label>
@@ -1445,7 +1444,7 @@ function prime(){
 document.addEventListener("pointerdown", prime, { once: true });
 document.addEventListener("touchstart", prime, { once: true, passive: true });
 
-function rate(){ return parseFloat($("rate").value); }
+function rate(){ return parseFloat(recall("rate", ".8")) || .8; }   /* the reading speed: what it was last set to, the slider is gone */
 
 function stopAll(){
   timers.forEach(clearTimeout); timers = [];
@@ -1731,7 +1730,6 @@ function bind(id, key, apply){
   el.addEventListener("input", function(){ apply(el.value); store(key, el.value); });
 }
 bind("size","size",function(v){ root.style.setProperty("--size", v+"px"); });
-bind("rate","rate",function(){});
 bind("measure","measure",function(v){ root.style.setProperty("--measure", v+"ch"); });
 bind("gap","gap",function(v){ root.style.setProperty("--spacing", (v/100)+"em"); });
 bind("lead","lead",function(v){ root.style.setProperty("--leading", (v/100)); });
