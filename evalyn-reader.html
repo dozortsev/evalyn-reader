@@ -181,6 +181,27 @@ body.locked{ overflow: hidden; }
   z-index: 5;
 }
 
+/* ---------- reading: the left, right and bottom edges ignore touches ---------- */
+
+/* Fingers holding the phone or iPad rest here; a touch that starts in a strip
+   never scrolls the story or taps a word. They're invisible: to see them,
+   give them a background such as rgba(240,111,168,.22). */
+.edge-guard{
+  --edge: clamp(28px, 7vw, 80px);
+  position: fixed; top: 0; bottom: 0; z-index: 20;
+  touch-action: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  background: transparent;
+}
+#guardL{ left: 0; width: calc(var(--edge) + env(safe-area-inset-left,0px)); }
+#guardR{ right: 0; width: calc(var(--edge) + env(safe-area-inset-right,0px)); }
+#guardB{   /* along the bottom, between the two side strips */
+  top: auto;
+  left: calc(var(--edge) + env(safe-area-inset-left,0px));
+  right: calc(var(--edge) + env(safe-area-inset-right,0px));
+  height: calc(var(--edge) + env(safe-area-inset-bottom,0px));
+}
+
 /* ---------- scrim behind the settings sheet ---------- */
 
 #scrim{
@@ -992,6 +1013,9 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
   </div></div>
 </div>
 <div id="count"></div>
+<div class="edge-guard reading-only" id="guardL" aria-hidden="true"></div>
+<div class="edge-guard reading-only" id="guardR" aria-hidden="true"></div>
+<div class="edge-guard reading-only" id="guardB" aria-hidden="true"></div>
 
 <main id="maths" aria-label="Maths">
   <div class="sum" id="sum"></div>
@@ -1632,6 +1656,12 @@ function setSheet(open){
 }
 
 $("settingsBtn").addEventListener("click", function(){ setSheet(!sheetOpen()); });
+
+/* the reading edges: swallow touches there, so no scroll and no tap gets through */
+[$("guardL"), $("guardR"), $("guardB")].forEach(function(g){
+  g.addEventListener("touchstart", function(e){ e.preventDefault(); }, { passive: false });
+  g.addEventListener("touchmove", function(e){ e.preventDefault(); }, { passive: false });
+});
 $("scrim").addEventListener("click", function(){ setSheet(false); });
 
 /* like an iOS sheet: tap the grabber to close it, or drag it up and let go */
