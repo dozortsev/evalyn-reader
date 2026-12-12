@@ -1031,7 +1031,7 @@ body.checkers .reading-only{ display: none !important; }
 .ck-btn:disabled{ opacity: .4; cursor: default; }
 #modes .tab-short{ display: none; }   /* on a phone, Checkers and Tennis are just ⚫⚪ and 🎾 */
 
-/* ---------- tennis: keep the ball up with the racket and send it into the hole ---------- */
+/* ---------- tennis: keep the ball going against the wall for as long as you can ---------- */
 
 #tennis{
   display: none;
@@ -1044,7 +1044,7 @@ body.tennis #tennis{ display: flex; }
 body.tennis #stage,
 body.tennis #count,
 body.tennis .reading-only{ display: none !important; }
-.tn-court{ position: relative; flex: 1; width: 100%; max-width: 760px; margin: 0 auto; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 6px #4A9A5C, 0 20px 40px -20px rgba(0,0,0,.5); cursor: none; }
+.tn-court{ position: relative; flex: 1; width: 100%; max-width: 760px; margin: 0 auto; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 6px #2E6B3A, 0 20px 40px -20px rgba(0,0,0,.5); cursor: none; }
 #tnCanvas{ position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .tn-score{ position: absolute; left: 16px; top: calc(3% + 12px); font-size: 18px; font-weight: 600; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.45); white-space: pre; pointer-events: none; }
 .tn-msg{ position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); padding: 14px 24px; border-radius: 18px; background: rgba(255,255,255,.94); color: #1E2127; font-size: clamp(20px, 5vw, 30px); font-weight: 700; line-height: 1.2; text-align: center; white-space: nowrap; pointer-events: none; transition: opacity .25s ease; }
@@ -3791,20 +3791,20 @@ var Checkers = (function(){
   return { activate: activate };
 })();
 
-/* ---------------- tennis: a racket at the bottom, a hole at the top ---------------- */
+/* ---------------- tennis: keep the ball going as long as you can ---------------- */
 
-/* One player. The racket follows a finger anywhere on the court (or the mouse,
-   or the arrow keys). The ball bounces off the racket, the sides and the top;
-   the top kicks it back at a random angle, except where the hole is: get the
-   ball in there for a point. Where the ball meets the racket decides where it
-   goes, so you can aim. Let it past the racket and the round is over. A goal
-   moves the hole, narrows it a little and speeds the ball up a little.
-   The best score is kept. */
+/* One player against a wall. The racket follows a finger anywhere on the court
+   (or the mouse, or the arrow keys). The ball bounces off the racket, the sides
+   and the wall at the top, which kicks it back at a random angle. Where the ball
+   meets the racket decides where it goes. Every hit is a point and makes the
+   ball a little faster, so in the end it gets very fast. Let it past the racket
+   and the game is over. The clock shows how long the game has lasted; the best
+   score is kept. */
 var Tennis = (function(){
   var court = $("tnCourt"), cv = $("tnCanvas"), ctx = cv.getContext("2d"), msgEl = $("tnMsg"), scoreEl = $("tnScore");
-  var W = 0, H = 0, R = 12, PW = 100, PH = 14, PY = 0, WALL = 16, px = 0.5;   /* px: racket centre, as a share of the width */
-  var ball = { x: 0, y: 0, vx: 0, vy: 0, rot: 0 }, speed = 0, hole = { x: 0, w: 0 }, bits = [];
-  var state = "ready", score = 0, best = +recall("tennisBest", "0") || 0, sink = 0, pause = 0, raf = 0, prev = 0, active = false;
+  var W = 0, H = 0, R = 12, PW = 100, PH = 28, PY = 0, WALL = 16, px = 0.5;   /* px: racket centre, as a share of the width */
+  var ball = { x: 0, y: 0, vx: 0, vy: 0, rot: 0 }, speed = 0, bits = [];
+  var state = "ready", points = 0, played = 0, since = 0, best = +recall("tennisBest", "0") || 0, raf = 0, prev = 0, active = false;
 
   function size(){
     var r = court.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -3813,61 +3813,58 @@ var Tennis = (function(){
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     R = Math.max(10, Math.min(18, W * 0.028));
-    PW = Math.max(90, W * 0.26); PH = Math.max(14, R * 1.1);
-    PY = H - Math.max(36, H * 0.07) - PH;             /* the top of the racket */
+    PW = Math.max(90, W * 0.26); PH = Math.max(28, R * 2.2);   /* a thick racket */
+    PY = H - Math.max(36, H * 0.07) - H * 0.1 - PH;   /* the top of the racket: up off the bottom by a tenth of the court */
     WALL = Math.max(16, H * 0.03);
-    if (!hole.w || hole.x + hole.w > W) newHole();
     if (state !== "play") rest();
   }
-  function newHole(){
-    hole.w = Math.max(R * 5, W * (0.26 - Math.min(score, 8) * 0.012));
-    hole.x = R + Math.random() * Math.max(0, W - hole.w - 2 * R);
-  }
   function rest(){ ball.x = px * W; ball.y = PY - R - 1; ball.vx = ball.vy = 0; }   /* the ball waits on the racket */
-  function serve(){
-    var a = (Math.random() * 50 - 25) * Math.PI / 180;
-    speed = H * (0.5 + Math.min(score, 10) * 0.03);
-    ball.vx = speed * Math.sin(a); ball.vy = -speed * Math.cos(a);
-    state = "play"; say("");
-  }
+  function clock(s){ s = Math.floor(s); return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + s % 60; }
+  function time(){ return played + (state === "play" ? (performance.now() - since) / 1000 : 0); }
+  function stop(){ if (state === "play") played += (performance.now() - since) / 1000; }
   function say(html){ msgEl.innerHTML = html; }
-  function showScore(){ scoreEl.textContent = "🎾 " + score + (best ? "     Best " + best : ""); }
-
-  function goal(){
-    state = "sink"; sink = 0; ball.x = Math.max(hole.x + R, Math.min(hole.x + hole.w - R, ball.x)); ball.y = WALL * 0.5;
-    score++;
-    if (score > best){ best = score; store("tennisBest", String(best)); }
-    showScore(); say("Goal! 🎉"); burst(ball.x, WALL);
-    clearTimeout(pause);
-    pause = setTimeout(function(){ newHole(); state = "ready"; rest(); say("Tap to serve 🎾"); }, 1300);
+  function showScore(){
+    var text = "🎾 " + points + "     ⏱ " + clock(time()) + (best ? "     Best " + best : "");
+    if (scoreEl.textContent !== text) scoreEl.textContent = text;
   }
-  function lost(){ state = "over"; say("Oops! 🙈<small>Tap to play again</small>"); }
-  function burst(x, y){                               /* confetti out of the hole */
+  function serve(){
+    if (!speed) speed = H * 0.65;                     /* a new game starts gently */
+    var a = (Math.random() * 50 - 25) * Math.PI / 180;
+    ball.vx = speed * Math.sin(a); ball.vy = -speed * Math.cos(a);
+    state = "play"; since = performance.now(); say("");
+  }
+  function lost(){
+    stop(); state = "over";
+    var record = points > best;
+    if (record){ best = points; store("tennisBest", String(best)); burst(W / 2, WALL); }
+    say((record ? "New best! 🏆" : "Oops! 🙈") + "<small>" + points + (points === 1 ? " point" : " points") + " in " + clock(played) + " · tap to play again</small>");
+  }
+  function burst(x, y){                               /* confetti for a new best */
     var colours = ["#F06FA8", "#FFD54A", "#7CD992", "#6FB6FF", "#FFFFFF"];
-    for (var i = 0; i < 30; i++){
-      var a = Math.PI * (0.1 + Math.random() * 0.8), v = 120 + Math.random() * 240;
-      bits.push({ x: x, y: y + 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6, life: 1, c: colours[i % 5], s: 4 + Math.random() * 4 });
+    for (var i = 0; i < 40; i++){
+      var a = Math.PI * (0.1 + Math.random() * 0.8), v = 140 + Math.random() * 260;
+      bits.push({ x: x, y: y + 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6, life: 1.3, c: colours[i % 5], s: 4 + Math.random() * 4 });
     }
   }
 
   function step(dt){
     bits.forEach(function(b){ b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 520 * dt; b.life -= dt * 0.8; });
     bits = bits.filter(function(b){ return b.life > 0; });
-    if (state === "sink"){ sink += dt; if (sink >= 0.45) state = "goal"; return; }
     if (state === "ready") rest();
     if (state !== "play") return;
     ball.x += ball.vx * dt; ball.y += ball.vy * dt;
     ball.rot += (ball.vx >= 0 ? 1 : -1) * speed * dt / R;
     if (ball.x < R){ ball.x = R; ball.vx = Math.abs(ball.vx); }
     if (ball.x > W - R){ ball.x = W - R; ball.vx = -Math.abs(ball.vx); }
-    if (ball.vy < 0 && ball.y - R <= WALL){
-      if (ball.x > hole.x && ball.x < hole.x + hole.w){ goal(); return; }
-      var a = (15 + Math.random() * 45) * Math.PI / 180 * (Math.random() < 0.5 ? -1 : 1);   /* kicked back at a random angle */
+    if (ball.vy < 0 && ball.y - R <= WALL){           /* the wall kicks it back at a random angle */
+      var a = (15 + Math.random() * 45) * Math.PI / 180 * (Math.random() < 0.5 ? -1 : 1);
       ball.y = WALL + R; ball.vx = speed * Math.sin(a); ball.vy = speed * Math.cos(a);
     }
     var left = px * W - PW / 2;
     if (ball.vy > 0 && ball.y + R >= PY && ball.y + R <= PY + PH + 8 && ball.x >= left - R * 0.6 && ball.x <= left + PW + R * 0.6){
       var off = Math.max(-1, Math.min(1, (ball.x - px * W) / (PW / 2))), b = off * 60 * Math.PI / 180;   /* the ends of the racket send it sideways */
+      points++;
+      speed = Math.min(speed * 1.03, H * 2);          /* every hit a little faster, until it's very fast */
       ball.y = PY - R; ball.vx = speed * Math.sin(b); ball.vy = -speed * Math.cos(b);
     }
     if (ball.y - R > H) lost();
@@ -3884,7 +3881,8 @@ var Tennis = (function(){
     var g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
     g.addColorStop(0, "#F6FF9E"); g.addColorStop(0.55, "#DDF23F"); g.addColorStop(1, "#AFC62B");
     ctx.save();
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill(); ctx.clip();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = "rgba(40,60,0,.35)"; ctx.lineWidth = 1.2; ctx.stroke(); ctx.clip();   /* a thin edge, so it shows on the grass */
     ctx.translate(x, y); ctx.rotate(rot);
     ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = Math.max(1.4, r * 0.13); ctx.lineCap = "round";
     ctx.beginPath(); ctx.arc(-r * 1.25, 0, r * 0.95, -0.9, 0.9); ctx.stroke();
@@ -3893,7 +3891,11 @@ var Tennis = (function(){
   }
   function draw(){
     var m = Math.max(12, W * 0.06), top = WALL + m * 0.5, bot = PY + PH + m * 0.4, mid = (top + bot) / 2;
-    ctx.fillStyle = "#3A73C4"; ctx.fillRect(0, 0, W, H);                       /* a blue hard court */
+    var band = Math.max(28, H / 12);                                           /* Wimbledon grass, mown in stripes */
+    for (var y = 0, k = 0; y < H; y += band, k++){ ctx.fillStyle = k % 2 ? "#5C9B41" : "#68A84B"; ctx.fillRect(0, y, W, band + 1); }
+    var worn = ctx.createRadialGradient(W / 2, bot, 0, W / 2, bot, W * 0.32);   /* worn grass where the player stands */
+    worn.addColorStop(0, "rgba(176,150,96,.35)"); worn.addColorStop(1, "rgba(176,150,96,0)");
+    ctx.fillStyle = worn; ctx.fillRect(0, bot - W * 0.32, W, W * 0.64);
     ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 2.5;
     ctx.strokeRect(m, top, W - 2 * m, bot - top);
     var s1 = top + (mid - top) * 0.45, s2 = bot - (bot - mid) * 0.45;
@@ -3903,26 +3905,23 @@ var Tennis = (function(){
     ctx.stroke();
     ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fillRect(0, mid + 2, W, 4);         /* the net and its shadow */
     ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.fillRect(0, mid - 2, W, 4);
-    ctx.fillStyle = "#1C3A5E"; ctx.fillRect(0, 0, W, WALL);                    /* the top wall, and the hole in it */
-    rrect(hole.x, -12, hole.w, WALL + 12 + R * 0.5, R * 0.7);
-    ctx.fillStyle = "#0B1220"; ctx.fill();
-    ctx.strokeStyle = "#FFD54A"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = "#1E4A2B"; ctx.fillRect(0, 0, W, WALL);                    /* the wall, in Wimbledon green and purple */
+    ctx.fillStyle = "#5B2D82"; ctx.fillRect(0, WALL - 4, W, 4);
     var left = px * W - PW / 2;                                                /* the racket */
     rrect(left, PY, PW, PH, PH / 2); ctx.fillStyle = "#F06FA8"; ctx.fill();
     rrect(left + PH * 0.4, PY + 2, PW - PH * 0.8, PH * 0.28, PH * 0.14); ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fill();
-    if (state === "sink") drawBall(ball.x, ball.y, R * Math.max(0.05, 1 - sink / 0.45), ball.rot);
-    else if (state !== "goal" && state !== "over") drawBall(ball.x, ball.y, R, ball.rot);
-    bits.forEach(function(b){ ctx.globalAlpha = Math.max(0, b.life); ctx.fillStyle = b.c; ctx.fillRect(b.x, b.y, b.s, b.s); });
+    if (state !== "over") drawBall(ball.x, ball.y, R, ball.rot);
+    bits.forEach(function(b){ ctx.globalAlpha = Math.max(0, Math.min(1, b.life)); ctx.fillStyle = b.c; ctx.fillRect(b.x, b.y, b.s, b.s); });
     ctx.globalAlpha = 1;
   }
 
   function frame(t){
     raf = 0;
     if (!active) return;
-    var dt = Math.min(0.033, (t - (prev || t)) / 1000), n = Math.max(1, Math.ceil(dt / 0.008));
+    var dt = Math.min(0.033, (t - (prev || t)) / 1000), n = Math.max(1, Math.ceil(dt / 0.005));
     prev = t;
     for (var i = 0; i < n; i++) step(dt / n);                /* small steps, so a fast ball can't skip the racket */
-    draw();
+    draw(); showScore();
     raf = requestAnimationFrame(frame);
   }
 
@@ -3933,7 +3932,7 @@ var Tennis = (function(){
   }
   function go(){
     if (state === "ready") serve();
-    else if (state === "over"){ score = 0; showScore(); newHole(); state = "ready"; rest(); serve(); }
+    else if (state === "over"){ points = 0; played = 0; speed = 0; state = "ready"; rest(); serve(); }
   }
   court.addEventListener("pointerdown", function(e){ aim((e.clientX - court.getBoundingClientRect().left) / W); go(); });
   court.addEventListener("pointermove", function(e){ aim((e.clientX - court.getBoundingClientRect().left) / W); });
@@ -3947,16 +3946,15 @@ var Tennis = (function(){
   function activate(on){
     active = on;
     if (on){
-      size(); showScore();
-      if (state !== "over"){ state = "ready"; rest(); say("Tap to serve 🎾"); }
+      size();
+      if (state !== "over"){ state = "ready"; rest(); say(points || played ? "Tap to carry on 🎾" : "Tap to serve 🎾"); }
+      showScore();
       prev = 0;
       if (!raf) raf = requestAnimationFrame(frame);
       return;
     }
     if (raf){ cancelAnimationFrame(raf); raf = 0; }
-    clearTimeout(pause);
-    if (state === "sink" || state === "goal") newHole();
-    if (state !== "over") state = "ready";           /* leaving mid-rally doesn't lose the ball */
+    if (state === "play"){ stop(); state = "ready"; }   /* leaving mid-game keeps the score, the clock and the speed */
   }
 
   return { activate: activate };
