@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Evalyn Reader</title>
-<meta name="claude:search" content="A children's learning app with tabs for reading a story a sentence at a time, simple maths, a spinning globe of words with phonics underlines and tracing letters, a feelings check-in in the school's zone colours, an endless calm breathing circle, and a tooth-brushing hourglass timer. A child taps words and sentences, picks a random word to copy, says how she feels and picks something to try, and watches the timer. Soft colours in day and evening themes, like a reading and phonics app for early readers.">
+<meta name="claude:search" content="A children's learning app with tabs for reading a story a sentence at a time, simple maths, a spinning globe of words with phonics underlines and tracing letters, a feelings check-in in the school's zone colours, an endless calm breathing circle, a two-player Russian checkers board, and a tooth-brushing hourglass timer. A child taps words and sentences, picks a random word to copy, says how she feels and picks something to try, and watches the timer. Soft colours in day and evening themes, like a reading and phonics app for early readers.">
 
 <script>
 /* day or evening before the first paint, so a dark device never flashes white (the main script keeps it up to date) */
@@ -967,13 +967,75 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
   .ci-breath{ --b: min(52vh, 260px); }
 }
 
-/* in maths, words, bedtime, check-in, breath and timers the settings sheet only carries what they use */
+/* ---------- checkers: Russian draughts for two, the iPad flat on the table between them ---------- */
+
+#checkers{
+  --vh: 100vh;
+  --panel: clamp(56px, 9vh, 110px);
+  --bs: min(calc(100vw - 36px), calc(var(--vh) - 2 * var(--panel) - 100px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)), 860px);
+  display: none;
+  height: 100vh; height: 100dvh;
+  padding: calc(env(safe-area-inset-top,0px) + 52px) 12px calc(env(safe-area-inset-bottom,0px) + 8px);
+  flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  overflow: hidden;
+  touch-action: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+@supports (height: 100dvh){ #checkers{ --vh: 100dvh; } }
+body.checkers #checkers{ display: flex; }
+body.checkers #stage,
+body.checkers #count,
+body.checkers .reading-only{ display: none !important; }
+
+.ck-board{
+  position: relative; flex: none;
+  width: var(--bs); height: var(--bs);
+  border-radius: 6px;
+  box-shadow: 0 0 0 clamp(5px, 1.1vw, 9px) #7A4A2A, 0 22px 44px -22px rgba(0,0,0,.6);
+}
+.ck-squares{ position: absolute; inset: 0; display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); border-radius: 6px; overflow: hidden; }
+.ck-sq{ position: relative; }
+.ck-sq.l{ background: #F0D9B5; }
+.ck-sq.d{ background: #B58863; cursor: pointer; }
+.ck-sq.last{ background-image: linear-gradient(rgba(240,111,168,.32), rgba(240,111,168,.32)); }   /* the move just made */
+.ck-sq.to::after{ content: ""; position: absolute; inset: 36%; border-radius: 50%; background: rgba(255,255,255,.75); box-shadow: 0 0 0 3px rgba(240,111,168,.6); }
+.ck-pieces{ position: absolute; inset: 0; pointer-events: none; }
+.ck-pc{ position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; display: grid; place-items: center; transition: transform .28s ease, opacity .3s ease; }
+.ck-pc::before{ content: ""; grid-area: 1 / 1; width: 80%; height: 80%; border-radius: 50%; box-shadow: inset 0 -3px 0 rgba(0,0,0,.18), 0 3px 6px rgba(0,0,0,.4); transition: transform .15s ease, box-shadow .15s ease; }
+.ck-pc.w::before, .ck-disc.w, .ck-taken i.w{ background: radial-gradient(circle at 35% 30%, #fff, #ebe6dc 58%, #cdc5b6); }
+.ck-pc.b::before, .ck-disc.b, .ck-taken i.b{ background: radial-gradient(circle at 35% 30%, #5d5d63, #2b2b30 58%, #141417); }
+.ck-pc.king::after{ content: "\1F451"; grid-area: 1 / 1; font-size: calc(var(--bs) * .05); line-height: 1; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.ck-pc.sel::before{ transform: scale(1.1); box-shadow: 0 0 0 4px var(--band), 0 12px 20px rgba(0,0,0,.45); }
+.ck-pc.must::before{ animation: ckMust 1.1s ease-in-out infinite; }   /* taking is a must: these are the pieces that can */
+@keyframes ckMust{ 50%{ box-shadow: 0 0 0 5px rgba(240,111,168,.95), 0 3px 6px rgba(0,0,0,.4); } }
+.ck-pc.taken{ opacity: .35; }   /* jumped this move, comes off when the move is over */
+.ck-pc.gone{ opacity: 0; }
+
+/* each player's side: whose turn, the pieces they've taken, Undo and New game. Black's is turned round. */
+.ck-side{ flex: none; width: var(--bs); height: var(--panel); display: flex; align-items: center; gap: 12px; }
+.ck-top{ transform: rotate(180deg); }
+.ck-who{ flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.ck-disc{ flex: none; width: calc(var(--panel) * .4); height: calc(var(--panel) * .4); border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,.3); transition: box-shadow .2s ease; }
+.ck-side.go .ck-disc{ box-shadow: 0 0 0 4px var(--band), 0 2px 4px rgba(0,0,0,.3); }
+.ck-msg{ font-size: clamp(16px, calc(var(--panel) * .24), 26px); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ck-side:not(.go) .ck-msg{ color: var(--ink-soft); font-weight: 400; }
+.ck-msg.nudge{ animation: ckNudge .45s ease; }
+@keyframes ckNudge{ 20%{ transform: translateX(-6px); } 40%{ transform: translateX(6px); } 60%{ transform: translateX(-4px); } 80%{ transform: translateX(4px); } }
+.ck-taken{ flex: none; max-width: 34%; display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
+.ck-taken i{ width: clamp(12px, calc(var(--panel) * .16), 18px); height: clamp(12px, calc(var(--panel) * .16), 18px); border-radius: 50%; box-shadow: 0 1px 2px rgba(0,0,0,.35); }
+.ck-btns{ flex: none; display: flex; gap: 8px; }
+.ck-btn{ border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600; color: var(--ink-soft); background: var(--bg); }
+.ck-btn:disabled{ opacity: .4; cursor: default; }
+#modeCheckers .ck-short{ display: none; }   /* on a phone the tab is just ⚫⚪ */
+
+/* in maths, words, bedtime, check-in, breath, checkers and timers the settings sheet only carries what they use */
 @media (min-width: 720px){
   body.maths #panel,
   body.words #panel,
   body.bedtime #panel,
   body.checkin #panel,
   body.breath #panel,
+  body.checkers #panel,
   body.timers #panel{ grid-template-columns: minmax(0,1fr); max-width: 460px; }
 }
 
@@ -981,6 +1043,7 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
   *{ transition-duration:.01ms !important; animation-duration:.01ms !important; }
   .answer.empty::after{ animation: none; }
   .ci-sky span, .ci-face.float, .ci-silly{ animation: none !important; }
+  .ck-pc.must::before{ animation: none !important; box-shadow: 0 0 0 4px rgba(240,111,168,.9), 0 3px 6px rgba(0,0,0,.4); }
 }
 
 /* ---------- phones and narrow windows ---------- */
@@ -993,6 +1056,19 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
 /* six modes and Settings across the top of a phone: the type and spacing shrink with the
    screen and Settings becomes a burger, so the bar fits from 320px wide up */
 @media (max-width: 599px){
+  #modeCheckers .ck-long{ display: none; }
+  #modeCheckers .ck-short{ display: inline; }
+  #modes{ max-width: calc(100vw - 64px); overflow-x: auto; scrollbar-width: none; }   /* a very small phone scrolls the tabs rather than losing them */
+  #modes::-webkit-scrollbar{ display: none; }
+  #modes button{ flex: none; }
+  /* checkers on a phone: each side in two rows, whose turn on top, taken pieces and the buttons below */
+  .ck-side{ display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who who" "taken btns"; align-content: center; row-gap: 6px; column-gap: 8px; }
+  .ck-who{ grid-area: who; }
+  .ck-taken{ grid-area: taken; max-width: none; justify-content: flex-start; }
+  .ck-taken i{ width: 10px; height: 10px; }
+  .ck-btns{ grid-area: btns; gap: 6px; }
+  .ck-btn{ padding: 6px 11px; font-size: 12px; }
+  .ck-msg{ font-size: 17px; }
   #topbar{ gap: clamp(3px, 1.25vw, 6px); }
   #modes button{ padding: 5px clamp(3px, calc(3vw - 7.2px), 6px); font-size: min(11px, 2.85vw); letter-spacing: 0; }
   #settingsBtn{ padding: 8px clamp(8px, 2.4vw, 11px); }
@@ -1155,6 +1231,23 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
   </div>
 </main>
 
+<main id="checkers" aria-label="Checkers">
+  <div class="ck-side ck-top" id="ckSideB">
+    <div class="ck-who"><span class="ck-disc b"></span><span class="ck-msg"></span></div>
+    <div class="ck-taken"></div>
+    <div class="ck-btns"><button class="ck-btn" data-act="undo">Undo</button><button class="ck-btn" data-act="new">New game</button></div>
+  </div>
+  <div class="ck-board">
+    <div class="ck-squares" id="ckSquares"></div>
+    <div class="ck-pieces" id="ckPieces"></div>
+  </div>
+  <div class="ck-side" id="ckSideW">
+    <div class="ck-who"><span class="ck-disc w"></span><span class="ck-msg"></span></div>
+    <div class="ck-taken"></div>
+    <div class="ck-btns"><button class="ck-btn" data-act="undo">Undo</button><button class="ck-btn" data-act="new">New game</button></div>
+  </div>
+</main>
+
 <div id="scrim"></div>
 
 <div id="topbar">
@@ -1165,6 +1258,7 @@ body.breath #stage, body.breath #count, body.breath .reading-only{ display: none
     <button id="modeBedtime" aria-pressed="false" hidden>Bedtime</button>
     <button id="modeCheckin" aria-pressed="false">Check-in</button>
     <button id="modeBreath" aria-pressed="false">Breath</button>
+    <button id="modeCheckers" aria-pressed="false" aria-label="Checkers"><span class="ck-long">Checkers</span><span class="ck-short" aria-hidden="true">&#x26AB;&#x26AA;</span></button>
     <button id="modeTimers" aria-pressed="false" aria-label="Timer"><span aria-hidden="true">&#x1FAA5;&#x1F62C;</span></button>
   </div>
   <button id="settingsBtn" aria-controls="sheet" aria-expanded="false" aria-label="Settings">
@@ -1649,6 +1743,7 @@ function setSheet(open){
   $("bedtime").inert = open;
   $("checkin").inert = open;
   $("breath").inert = open;
+  $("checkers").inert = open;
   $("timers").inert = open;
 }
 
@@ -3443,17 +3538,239 @@ var Breath = (function(){
   return { activate: activate, open: open };
 })();
 
-/* ---------------- Reading | Maths | Words | Check-in | Breath | Timers (Bedtime hidden) ---------------- */
+/* ---------------- checkers: Russian draughts for two, face to face ---------------- */
+
+/* No computer: two players with the iPad flat on the table between them. White
+   sits at the bottom and goes first; Black sits at the top, and Black's side of
+   the screen is turned round to face them. Russian rules: men move forward and
+   take both ways, taking is a must, and a capture carries on to the end; kings
+   fly along the diagonals and, when they take, land where they can take again
+   if there is such a square; a man that reaches the far row mid-capture is
+   crowned and carries on as a king. Taken pieces come off when the move is over.
+   The game is saved, so a reload or another tab doesn't lose it. */
+var Checkers = (function(){
+  var N = 8, DIRS = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+  var squares = $("ckSquares"), layer = $("ckPieces");
+  var board, turn, taken, last, history = [], sel = null, targets = [], chain = false, cap = {}, from = null, must = false, over = null;
+  var els = {}, ids = [], nextId = 1, built = false, sure = 0, sureT = 0;
+
+  function color(p){ return p ? p.toLowerCase() : null; }
+  function king(p){ return p === "W" || p === "B"; }
+  function inside(r, c){ return r >= 0 && r < N && c >= 0 && c < N; }
+  function promote(p, r){ return p === "w" && r === 0 ? "W" : p === "b" && r === N - 1 ? "B" : p; }
+  function fresh(){                                   /* 12 each on the dark squares: Black rows 0-2, White rows 5-7 */
+    var b = [];
+    for (var r = 0; r < N; r++){
+      b.push([]);
+      for (var c = 0; c < N; c++) b[r].push((r + c) % 2 ? (r < 3 ? "b" : r > 4 ? "w" : null) : null);
+    }
+    return b;
+  }
+
+  /* can p at (r,c) take something? (cap: pieces already taken this move: they can't be jumped again, and they still block) */
+  function hasCap(b, r, c, p, cap){
+    for (var i = 0; i < 4; i++){
+      var dr = DIRS[i][0], dc = DIRS[i][1], rr = r + dr, cc = c + dc;
+      if (king(p)) while (inside(rr, cc) && !b[rr][cc]){ rr += dr; cc += dc; }
+      if (!inside(rr, cc) || !b[rr][cc] || color(b[rr][cc]) === color(p) || cap[rr + "," + cc]) continue;
+      if (inside(rr + dr, cc + dc) && !b[rr + dr][cc + dc]) return true;
+    }
+    return false;
+  }
+  /* where a capture can land: [{r, c, jr, jc}] (jr, jc: the piece jumped) */
+  function caps(b, r, c, p, cap){
+    var out = [];
+    DIRS.forEach(function(d){
+      var rr = r + d[0], cc = c + d[1], land = [];
+      if (king(p)) while (inside(rr, cc) && !b[rr][cc]){ rr += d[0]; cc += d[1]; }
+      if (!inside(rr, cc) || !b[rr][cc] || color(b[rr][cc]) === color(p) || cap[rr + "," + cc]) return;
+      for (var lr = rr + d[0], lc = cc + d[1]; inside(lr, lc) && !b[lr][lc]; lr += d[0], lc += d[1]){
+        land.push({ r: lr, c: lc, jr: rr, jc: cc });
+        if (!king(p)) break;                             /* a man lands just behind */
+      }
+      if (land.length > 1){                               /* a king has to land where it can take again, if there is such a square */
+        var on = land.filter(function(L){ return goesOn(b, r, c, p, L, cap); });
+        if (on.length) land = on;
+      }
+      out.push.apply(out, land);
+    });
+    return out;
+  }
+  function goesOn(b, r, c, p, L, cap){
+    var nb = b.map(function(row){ return row.slice(); }), nc = {};
+    for (var k in cap) nc[k] = true;
+    nc[L.jr + "," + L.jc] = true;
+    nb[r][c] = null; nb[L.r][L.c] = promote(p, L.r);
+    return hasCap(nb, L.r, L.c, nb[L.r][L.c], nc);
+  }
+  /* plain moves: a man one step forward, a king any distance */
+  function steps(b, r, c, p){
+    var out = [];
+    DIRS.forEach(function(d){
+      if (!king(p) && d[0] !== (color(p) === "w" ? -1 : 1)) return;
+      for (var rr = r + d[0], cc = c + d[1]; inside(rr, cc) && !b[rr][cc]; rr += d[0], cc += d[1]){
+        out.push({ r: rr, c: cc });
+        if (!king(p)) break;
+      }
+    });
+    return out;
+  }
+  function any(fn){                                   /* does any piece of the player to move pass fn? */
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++)
+      if (board[r][c] && color(board[r][c]) === turn && fn(r, c, board[r][c])) return true;
+    return false;
+  }
+  function startTurn(){                               /* taking is a must; no move at all loses */
+    must = any(function(r, c, p){ return hasCap(board, r, c, p, {}); });
+    over = any(function(r, c, p){ return must || steps(board, r, c, p).length > 0; }) ? null : (turn === "w" ? "b" : "w");
+  }
+
+  /* pieces are elements that slide from square to square */
+  function put(el, r, c){ el.style.transform = "translate(" + c * 100 + "%, " + r * 100 + "%)"; }
+  function lay(){                                     /* every piece laid out afresh: new game, undo, a saved game */
+    layer.innerHTML = ""; els = {}; ids = [];
+    for (var r = 0; r < N; r++){
+      ids.push([]);
+      for (var c = 0; c < N; c++){
+        ids[r].push(null);
+        if (!board[r][c]) continue;
+        var el = document.createElement("div");
+        el.className = "ck-pc"; put(el, r, c); layer.appendChild(el);
+        els[nextId] = el; ids[r][c] = nextId++;
+      }
+    }
+  }
+
+  function tap(r, c){
+    if (over) return;
+    var t = null;
+    targets.forEach(function(T){ if (T.r === r && T.c === c) t = T; });
+    if (sel && t){ go(t); return; }
+    if (chain) return;                                  /* mid-capture: the jumping piece has to carry on */
+    var p = board[r][c];
+    if (sel && sel.r === r && sel.c === c){ sel = null; targets = []; draw(); return; }   /* tap it again to put it down */
+    if (p && color(p) === turn){
+      var ts = must ? caps(board, r, c, p, {}) : steps(board, r, c, p);
+      sel = ts.length ? { r: r, c: c } : null; targets = ts;
+      draw();
+      if (!ts.length && must) nudge();                  /* it has to be a piece that can take */
+      return;
+    }
+    sel = null; targets = []; draw();
+  }
+
+  function go(t){
+    if (!chain){ history.push(snap()); from = { r: sel.r, c: sel.c }; }
+    var p = board[sel.r][sel.c], id = ids[sel.r][sel.c], np = promote(p, t.r);
+    board[sel.r][sel.c] = null; ids[sel.r][sel.c] = null;
+    board[t.r][t.c] = np; ids[t.r][t.c] = id;
+    put(els[id], t.r, t.c);
+    if (t.jr !== undefined){
+      cap[t.jr + "," + t.jc] = true;
+      if (hasCap(board, t.r, t.c, np, cap)){             /* more to take: the same piece goes on */
+        chain = true; sel = { r: t.r, c: t.c }; targets = caps(board, t.r, t.c, np, cap);
+        draw(); return;
+      }
+      Object.keys(cap).forEach(function(k){              /* the move is over: taken pieces come off */
+        var rc = k.split(","), r = +rc[0], c = +rc[1], el = els[ids[r][c]];
+        board[r][c] = null; ids[r][c] = null; taken[turn]++;
+        if (el){ el.classList.add("gone"); setTimeout(function(){ el.remove(); }, 320); }
+      });
+    }
+    last = { fr: from.r, fc: from.c, tr: t.r, tc: t.c };
+    cap = {}; chain = false; sel = null; targets = [];
+    turn = turn === "w" ? "b" : "w";
+    startTurn(); save(); draw();
+  }
+
+  function snap(){ return { b: board.map(function(row){ return row.slice(); }), turn: turn, taken: { w: taken.w, b: taken.b }, last: last }; }
+  function restore(s){
+    board = s.b.map(function(row){ return row.slice(); }); turn = s.turn;
+    taken = { w: (s.taken && s.taken.w) || 0, b: (s.taken && s.taken.b) || 0 }; last = s.last || null;
+    sel = null; targets = []; chain = false; cap = {}; from = null;
+    startTurn(); lay(); draw();
+  }
+  function save(){ store("checkers", JSON.stringify(snap())); }
+  function newGame(){ history = []; restore({ b: fresh(), turn: "w", taken: { w: 0, b: 0 }, last: null }); save(); }
+  function undo(){ if (history.length){ restore(history.pop()); save(); } }
+
+  function nudge(){
+    var m = $(turn === "w" ? "ckSideW" : "ckSideB").querySelector(".ck-msg");
+    m.classList.remove("nudge"); void m.offsetWidth; m.classList.add("nudge");
+  }
+
+  function draw(){
+    var sq = squares.children, r, c;
+    for (var i = 0; i < sq.length; i++){
+      r = i >> 3; c = i & 7;
+      sq[i].classList.toggle("to", targets.some(function(T){ return T.r === r && T.c === c; }));
+      sq[i].classList.toggle("last", !!last && ((last.fr === r && last.fc === c) || (last.tr === r && last.tc === c)));
+    }
+    for (r = 0; r < N; r++) for (c = 0; c < N; c++){
+      var id = ids[r][c], p = board[r][c], picked = !!sel && sel.r === r && sel.c === c;
+      if (!id) continue;
+      els[id].className = "ck-pc " + color(p) + (king(p) ? " king" : "") + (picked ? " sel" : "") +
+        (cap[r + "," + c] ? " taken" : "") +
+        (must && !chain && !picked && color(p) === turn && hasCap(board, r, c, p, {}) ? " must" : "");
+    }
+    side("w"); side("b");
+  }
+  function side(who){
+    var el = $(who === "w" ? "ckSideW" : "ckSideB"), other = who === "w" ? "b" : "w", msg, html = "";
+    if (over) msg = over === who ? "You win! 🏆" : "Good game! 🤝";
+    else if (turn !== who) msg = "Wait…";
+    else msg = chain ? "Keep jumping!" : must ? "You must jump!" : "Your turn";
+    el.classList.toggle("go", over ? over === who : turn === who);
+    el.querySelector(".ck-msg").textContent = msg;
+    for (var i = 0; i < taken[who]; i++) html += '<i class="' + other + '"></i>';
+    el.querySelector(".ck-taken").innerHTML = html;
+    el.querySelector('[data-act="undo"]').disabled = !history.length;
+    el.querySelector('[data-act="new"]').textContent = sure ? "Sure?" : "New game";
+  }
+
+  squares.addEventListener("click", function(e){
+    var s = e.target.closest(".ck-sq");
+    if (s) tap(+s.getAttribute("data-r"), +s.getAttribute("data-c"));
+  });
+  $("checkers").addEventListener("click", function(e){
+    var b = e.target.closest(".ck-btn");
+    if (!b) return;
+    if (b.getAttribute("data-act") === "undo"){ undo(); return; }
+    clearTimeout(sureT);
+    if (over || sure || !last){ sure = 0; newGame(); return; }   /* a game under way needs a second tap */
+    sure = 1; draw();
+    sureT = setTimeout(function(){ sure = 0; draw(); }, 3000);
+  });
+
+  function activate(on){
+    if (!on || built) return;
+    var html = "";
+    for (var r = 0; r < N; r++) for (var c = 0; c < N; c++)
+      html += '<div class="ck-sq ' + ((r + c) % 2 ? "d" : "l") + '" data-r="' + r + '" data-c="' + c + '"></div>';
+    squares.innerHTML = html;
+    built = true;
+    try {
+      var s = JSON.parse(recall("checkers", "null"));
+      if (s && s.b && s.b.length === N && (s.turn === "w" || s.turn === "b")){ restore(s); return; }
+    } catch (e){}
+    newGame();
+  }
+
+  return { activate: activate };
+})();
+
+/* ---------------- Reading | Maths | Words | Check-in | Breath | Checkers | Timers (Bedtime hidden) ---------------- */
 
 var mode = "reading";
 
 function setMode(m){
-  mode = (m === "maths" || m === "words" || m === "checkin" || m === "breath" || m === "timers") ? m : "reading";   /* Bedtime is hidden for now: a saved "bedtime" opens Reading */
+  mode = (m === "maths" || m === "words" || m === "checkin" || m === "breath" || m === "checkers" || m === "timers") ? m : "reading";   /* Bedtime is hidden for now: a saved "bedtime" opens Reading */
   document.body.classList.toggle("maths", mode === "maths");
   document.body.classList.toggle("words", mode === "words");
   document.body.classList.toggle("bedtime", mode === "bedtime");
   document.body.classList.toggle("checkin", mode === "checkin");
   document.body.classList.toggle("breath", mode === "breath");
+  document.body.classList.toggle("checkers", mode === "checkers");
   document.body.classList.toggle("timers", mode === "timers");
   $("modeReading").setAttribute("aria-pressed", mode === "reading" ? "true" : "false");
   $("modeMaths").setAttribute("aria-pressed", mode === "maths" ? "true" : "false");
@@ -3461,6 +3778,7 @@ function setMode(m){
   $("modeBedtime").setAttribute("aria-pressed", mode === "bedtime" ? "true" : "false");
   $("modeCheckin").setAttribute("aria-pressed", mode === "checkin" ? "true" : "false");
   $("modeBreath").setAttribute("aria-pressed", mode === "breath" ? "true" : "false");
+  $("modeCheckers").setAttribute("aria-pressed", mode === "checkers" ? "true" : "false");
   $("modeTimers").setAttribute("aria-pressed", mode === "timers" ? "true" : "false");
   stopAll(); clearWord(); setLive(-1);
   setSheet(false);
@@ -3469,6 +3787,7 @@ function setMode(m){
   Bedtime.activate(mode === "bedtime");
   Checkin.activate(mode === "checkin");
   Breath.activate(mode === "breath");
+  Checkers.activate(mode === "checkers");
   Timers.activate(mode === "timers");
   window.scrollTo(0, 0);
   store("mode", mode);
@@ -3479,6 +3798,7 @@ $("modeWords").addEventListener("click", function(){ setMode("words"); });
 $("modeBedtime").addEventListener("click", function(){ setMode("bedtime"); });
 $("modeCheckin").addEventListener("click", function(){ setMode("checkin"); });
 $("modeBreath").addEventListener("click", function(){ setMode("breath"); });
+$("modeCheckers").addEventListener("click", function(){ setMode("checkers"); });
 $("modeTimers").addEventListener("click", function(){ setMode("timers"); });
 
 /* editor */
