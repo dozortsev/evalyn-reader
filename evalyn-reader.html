@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Evalyn Reader</title>
-<meta name="claude:search" content="A children's learning app with tabs for reading a story a sentence at a time, simple maths, a spinning globe of words with phonics underlines and tracing letters, a feelings check-in in the school's zone colours, an endless calm breathing circle, a two-player Russian checkers board, and a tooth-brushing hourglass timer. A child taps words and sentences, picks a random word to copy, says how she feels and picks something to try, and watches the timer. Soft colours in day and evening themes, like a reading and phonics app for early readers.">
+<meta name="claude:search" content="A children's learning app with tabs for reading a story a sentence at a time, simple maths, a spinning globe of words with phonics underlines and tracing letters, a feelings check-in in the school's zone colours, an endless calm breathing circle, a two-player Russian checkers board, a tennis ball game, and a tooth-brushing hourglass timer. A child taps words and sentences, picks a random word to copy, says how she feels and picks something to try, and watches the timer. Soft colours in day and evening themes, like a reading and phonics app for early readers.">
 
 <script>
 /* day or evening before the first paint, so a dark device never flashes white (the main script keeps it up to date) */
@@ -242,6 +242,9 @@ body.open #scrim{ opacity: 1; pointer-events: auto; }
 }
 #modes button:hover{ background: var(--hover); color: var(--ink); }
 #modes button[aria-pressed="true"]{ background: var(--ink); color: var(--bg); }
+#modes{ max-width: calc(100vw - 150px); overflow-x: auto; scrollbar-width: none; }   /* more tabs than room: they scroll rather than spill off the screen */
+#modes::-webkit-scrollbar{ display: none; }
+#modes button{ flex: none; }
 
 #settingsBtn{
   display: inline-flex; align-items: center; gap: 7px;
@@ -1026,9 +1029,29 @@ body.checkers .reading-only{ display: none !important; }
 .ck-btns{ flex: none; display: flex; gap: 8px; }
 .ck-btn{ border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600; color: var(--ink-soft); background: var(--bg); }
 .ck-btn:disabled{ opacity: .4; cursor: default; }
-#modeCheckers .ck-short{ display: none; }   /* on a phone the tab is just ⚫⚪ */
+#modes .tab-short{ display: none; }   /* on a phone, Checkers and Tennis are just ⚫⚪ and 🎾 */
 
-/* in maths, words, bedtime, check-in, breath, checkers and timers the settings sheet only carries what they use */
+/* ---------- tennis: keep the ball up with the racket and send it into the hole ---------- */
+
+#tennis{
+  display: none;
+  height: 100vh; height: 100dvh;
+  padding: calc(env(safe-area-inset-top,0px) + 52px) 12px calc(env(safe-area-inset-bottom,0px) + 12px);
+  touch-action: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+body.tennis #tennis{ display: flex; }
+body.tennis #stage,
+body.tennis #count,
+body.tennis .reading-only{ display: none !important; }
+.tn-court{ position: relative; flex: 1; width: 100%; max-width: 760px; margin: 0 auto; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 6px #4A9A5C, 0 20px 40px -20px rgba(0,0,0,.5); cursor: none; }
+#tnCanvas{ position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.tn-score{ position: absolute; left: 16px; top: calc(3% + 12px); font-size: 18px; font-weight: 600; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.45); white-space: pre; pointer-events: none; }
+.tn-msg{ position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); padding: 14px 24px; border-radius: 18px; background: rgba(255,255,255,.94); color: #1E2127; font-size: clamp(20px, 5vw, 30px); font-weight: 700; line-height: 1.2; text-align: center; white-space: nowrap; pointer-events: none; transition: opacity .25s ease; }
+.tn-msg:empty{ opacity: 0; }
+.tn-msg small{ display: block; margin-top: 4px; font-size: .55em; font-weight: 500; color: #6E7480; }
+
+/* in maths, words, bedtime, check-in, breath, checkers, tennis and timers the settings sheet only carries what they use */
 @media (min-width: 720px){
   body.maths #panel,
   body.words #panel,
@@ -1036,6 +1059,7 @@ body.checkers .reading-only{ display: none !important; }
   body.checkin #panel,
   body.breath #panel,
   body.checkers #panel,
+  body.tennis #panel,
   body.timers #panel{ grid-template-columns: minmax(0,1fr); max-width: 460px; }
 }
 
@@ -1056,11 +1080,9 @@ body.checkers .reading-only{ display: none !important; }
 /* six modes and Settings across the top of a phone: the type and spacing shrink with the
    screen and Settings becomes a burger, so the bar fits from 320px wide up */
 @media (max-width: 599px){
-  #modeCheckers .ck-long{ display: none; }
-  #modeCheckers .ck-short{ display: inline; }
-  #modes{ max-width: calc(100vw - 64px); overflow-x: auto; scrollbar-width: none; }   /* a very small phone scrolls the tabs rather than losing them */
-  #modes::-webkit-scrollbar{ display: none; }
-  #modes button{ flex: none; }
+  #modes .tab-long{ display: none; }
+  #modes .tab-short{ display: inline; }
+  #modes{ max-width: calc(100vw - 56px); }   /* the burger needs the rest */
   /* checkers on a phone: each side in two rows, whose turn on top, taken pieces and the buttons below */
   .ck-side{ display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who who" "taken btns"; align-content: center; row-gap: 6px; column-gap: 8px; }
   .ck-who{ grid-area: who; }
@@ -1070,7 +1092,7 @@ body.checkers .reading-only{ display: none !important; }
   .ck-btn{ padding: 6px 11px; font-size: 12px; }
   .ck-msg{ font-size: 17px; }
   #topbar{ gap: clamp(3px, 1.25vw, 6px); }
-  #modes button{ padding: 5px clamp(3px, calc(3vw - 7.2px), 6px); font-size: min(11px, 2.85vw); letter-spacing: 0; }
+  #modes button{ padding: 5px clamp(2.5px, calc(2vw - 4.5px), 5px); font-size: min(11px, 2.75vw); letter-spacing: 0; }
   #settingsBtn{ padding: 8px clamp(8px, 2.4vw, 11px); }
   #settingsBtn > span, #settingsBtn > svg:not(.burger){ display: none; }
   #settingsBtn .burger{ display: block; }
@@ -1248,6 +1270,14 @@ body.checkers .reading-only{ display: none !important; }
   </div>
 </main>
 
+<main id="tennis" aria-label="Tennis">
+  <div class="tn-court" id="tnCourt">
+    <canvas id="tnCanvas"></canvas>
+    <div class="tn-score" id="tnScore"></div>
+    <div class="tn-msg" id="tnMsg" aria-live="polite"></div>
+  </div>
+</main>
+
 <div id="scrim"></div>
 
 <div id="topbar">
@@ -1258,7 +1288,8 @@ body.checkers .reading-only{ display: none !important; }
     <button id="modeBedtime" aria-pressed="false" hidden>Bedtime</button>
     <button id="modeCheckin" aria-pressed="false">Check-in</button>
     <button id="modeBreath" aria-pressed="false">Breath</button>
-    <button id="modeCheckers" aria-pressed="false" aria-label="Checkers"><span class="ck-long">Checkers</span><span class="ck-short" aria-hidden="true">&#x26AB;&#x26AA;</span></button>
+    <button id="modeCheckers" aria-pressed="false" aria-label="Checkers"><span class="tab-long">Checkers</span><span class="tab-short" aria-hidden="true">&#x26AB;&#x26AA;</span></button>
+    <button id="modeTennis" aria-pressed="false" aria-label="Tennis"><span class="tab-long">Tennis</span><span class="tab-short" aria-hidden="true">&#x1F3BE;</span></button>
     <button id="modeTimers" aria-pressed="false" aria-label="Timer"><span aria-hidden="true">&#x1FAA5;&#x1F62C;</span></button>
   </div>
   <button id="settingsBtn" aria-controls="sheet" aria-expanded="false" aria-label="Settings">
@@ -1744,6 +1775,7 @@ function setSheet(open){
   $("checkin").inert = open;
   $("breath").inert = open;
   $("checkers").inert = open;
+  $("tennis").inert = open;
   $("timers").inert = open;
 }
 
@@ -3759,18 +3791,190 @@ var Checkers = (function(){
   return { activate: activate };
 })();
 
-/* ---------------- Reading | Maths | Words | Check-in | Breath | Checkers | Timers (Bedtime hidden) ---------------- */
+/* ---------------- tennis: a racket at the bottom, a hole at the top ---------------- */
+
+/* One player. The racket follows a finger anywhere on the court (or the mouse,
+   or the arrow keys). The ball bounces off the racket, the sides and the top;
+   the top kicks it back at a random angle, except where the hole is: get the
+   ball in there for a point. Where the ball meets the racket decides where it
+   goes, so you can aim. Let it past the racket and the round is over. A goal
+   moves the hole, narrows it a little and speeds the ball up a little.
+   The best score is kept. */
+var Tennis = (function(){
+  var court = $("tnCourt"), cv = $("tnCanvas"), ctx = cv.getContext("2d"), msgEl = $("tnMsg"), scoreEl = $("tnScore");
+  var W = 0, H = 0, R = 12, PW = 100, PH = 14, PY = 0, WALL = 16, px = 0.5;   /* px: racket centre, as a share of the width */
+  var ball = { x: 0, y: 0, vx: 0, vy: 0, rot: 0 }, speed = 0, hole = { x: 0, w: 0 }, bits = [];
+  var state = "ready", score = 0, best = +recall("tennisBest", "0") || 0, sink = 0, pause = 0, raf = 0, prev = 0, active = false;
+
+  function size(){
+    var r = court.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    if (!r.width || !r.height) return;
+    W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    R = Math.max(10, Math.min(18, W * 0.028));
+    PW = Math.max(90, W * 0.26); PH = Math.max(14, R * 1.1);
+    PY = H - Math.max(36, H * 0.07) - PH;             /* the top of the racket */
+    WALL = Math.max(16, H * 0.03);
+    if (!hole.w || hole.x + hole.w > W) newHole();
+    if (state !== "play") rest();
+  }
+  function newHole(){
+    hole.w = Math.max(R * 5, W * (0.26 - Math.min(score, 8) * 0.012));
+    hole.x = R + Math.random() * Math.max(0, W - hole.w - 2 * R);
+  }
+  function rest(){ ball.x = px * W; ball.y = PY - R - 1; ball.vx = ball.vy = 0; }   /* the ball waits on the racket */
+  function serve(){
+    var a = (Math.random() * 50 - 25) * Math.PI / 180;
+    speed = H * (0.5 + Math.min(score, 10) * 0.03);
+    ball.vx = speed * Math.sin(a); ball.vy = -speed * Math.cos(a);
+    state = "play"; say("");
+  }
+  function say(html){ msgEl.innerHTML = html; }
+  function showScore(){ scoreEl.textContent = "🎾 " + score + (best ? "     Best " + best : ""); }
+
+  function goal(){
+    state = "sink"; sink = 0; ball.x = Math.max(hole.x + R, Math.min(hole.x + hole.w - R, ball.x)); ball.y = WALL * 0.5;
+    score++;
+    if (score > best){ best = score; store("tennisBest", String(best)); }
+    showScore(); say("Goal! 🎉"); burst(ball.x, WALL);
+    clearTimeout(pause);
+    pause = setTimeout(function(){ newHole(); state = "ready"; rest(); say("Tap to serve 🎾"); }, 1300);
+  }
+  function lost(){ state = "over"; say("Oops! 🙈<small>Tap to play again</small>"); }
+  function burst(x, y){                               /* confetti out of the hole */
+    var colours = ["#F06FA8", "#FFD54A", "#7CD992", "#6FB6FF", "#FFFFFF"];
+    for (var i = 0; i < 30; i++){
+      var a = Math.PI * (0.1 + Math.random() * 0.8), v = 120 + Math.random() * 240;
+      bits.push({ x: x, y: y + 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.6, life: 1, c: colours[i % 5], s: 4 + Math.random() * 4 });
+    }
+  }
+
+  function step(dt){
+    bits.forEach(function(b){ b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 520 * dt; b.life -= dt * 0.8; });
+    bits = bits.filter(function(b){ return b.life > 0; });
+    if (state === "sink"){ sink += dt; if (sink >= 0.45) state = "goal"; return; }
+    if (state === "ready") rest();
+    if (state !== "play") return;
+    ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+    ball.rot += (ball.vx >= 0 ? 1 : -1) * speed * dt / R;
+    if (ball.x < R){ ball.x = R; ball.vx = Math.abs(ball.vx); }
+    if (ball.x > W - R){ ball.x = W - R; ball.vx = -Math.abs(ball.vx); }
+    if (ball.vy < 0 && ball.y - R <= WALL){
+      if (ball.x > hole.x && ball.x < hole.x + hole.w){ goal(); return; }
+      var a = (15 + Math.random() * 45) * Math.PI / 180 * (Math.random() < 0.5 ? -1 : 1);   /* kicked back at a random angle */
+      ball.y = WALL + R; ball.vx = speed * Math.sin(a); ball.vy = speed * Math.cos(a);
+    }
+    var left = px * W - PW / 2;
+    if (ball.vy > 0 && ball.y + R >= PY && ball.y + R <= PY + PH + 8 && ball.x >= left - R * 0.6 && ball.x <= left + PW + R * 0.6){
+      var off = Math.max(-1, Math.min(1, (ball.x - px * W) / (PW / 2))), b = off * 60 * Math.PI / 180;   /* the ends of the racket send it sideways */
+      ball.y = PY - R; ball.vx = speed * Math.sin(b); ball.vy = -speed * Math.cos(b);
+    }
+    if (ball.y - R > H) lost();
+  }
+
+  function rrect(x, y, w, h, r){
+    ctx.beginPath(); ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function drawBall(x, y, r, rot){                    /* tennis yellow, with the white seams */
+    ctx.fillStyle = "rgba(0,0,0,.22)";
+    ctx.beginPath(); ctx.ellipse(x + r * 0.25, y + r * 0.9, r * 0.9, r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+    var g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+    g.addColorStop(0, "#F6FF9E"); g.addColorStop(0.55, "#DDF23F"); g.addColorStop(1, "#AFC62B");
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill(); ctx.clip();
+    ctx.translate(x, y); ctx.rotate(rot);
+    ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = Math.max(1.4, r * 0.13); ctx.lineCap = "round";
+    ctx.beginPath(); ctx.arc(-r * 1.25, 0, r * 0.95, -0.9, 0.9); ctx.stroke();
+    ctx.beginPath(); ctx.arc(r * 1.25, 0, r * 0.95, Math.PI - 0.9, Math.PI + 0.9); ctx.stroke();
+    ctx.restore();
+  }
+  function draw(){
+    var m = Math.max(12, W * 0.06), top = WALL + m * 0.5, bot = PY + PH + m * 0.4, mid = (top + bot) / 2;
+    ctx.fillStyle = "#3A73C4"; ctx.fillRect(0, 0, W, H);                       /* a blue hard court */
+    ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 2.5;
+    ctx.strokeRect(m, top, W - 2 * m, bot - top);
+    var s1 = top + (mid - top) * 0.45, s2 = bot - (bot - mid) * 0.45;
+    ctx.beginPath();
+    ctx.moveTo(m, s1); ctx.lineTo(W - m, s1); ctx.moveTo(m, s2); ctx.lineTo(W - m, s2);   /* service lines */
+    ctx.moveTo(W / 2, s1); ctx.lineTo(W / 2, s2);                                          /* centre line */
+    ctx.stroke();
+    ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fillRect(0, mid + 2, W, 4);         /* the net and its shadow */
+    ctx.fillStyle = "rgba(255,255,255,.95)"; ctx.fillRect(0, mid - 2, W, 4);
+    ctx.fillStyle = "#1C3A5E"; ctx.fillRect(0, 0, W, WALL);                    /* the top wall, and the hole in it */
+    rrect(hole.x, -12, hole.w, WALL + 12 + R * 0.5, R * 0.7);
+    ctx.fillStyle = "#0B1220"; ctx.fill();
+    ctx.strokeStyle = "#FFD54A"; ctx.lineWidth = 3; ctx.stroke();
+    var left = px * W - PW / 2;                                                /* the racket */
+    rrect(left, PY, PW, PH, PH / 2); ctx.fillStyle = "#F06FA8"; ctx.fill();
+    rrect(left + PH * 0.4, PY + 2, PW - PH * 0.8, PH * 0.28, PH * 0.14); ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fill();
+    if (state === "sink") drawBall(ball.x, ball.y, R * Math.max(0.05, 1 - sink / 0.45), ball.rot);
+    else if (state !== "goal" && state !== "over") drawBall(ball.x, ball.y, R, ball.rot);
+    bits.forEach(function(b){ ctx.globalAlpha = Math.max(0, b.life); ctx.fillStyle = b.c; ctx.fillRect(b.x, b.y, b.s, b.s); });
+    ctx.globalAlpha = 1;
+  }
+
+  function frame(t){
+    raf = 0;
+    if (!active) return;
+    var dt = Math.min(0.033, (t - (prev || t)) / 1000), n = Math.max(1, Math.ceil(dt / 0.008));
+    prev = t;
+    for (var i = 0; i < n; i++) step(dt / n);                /* small steps, so a fast ball can't skip the racket */
+    draw();
+    raf = requestAnimationFrame(frame);
+  }
+
+  function aim(x){
+    if (!W) return;
+    var half = PW / 2 / W;
+    px = Math.max(half, Math.min(1 - half, x));
+  }
+  function go(){
+    if (state === "ready") serve();
+    else if (state === "over"){ score = 0; showScore(); newHole(); state = "ready"; rest(); serve(); }
+  }
+  court.addEventListener("pointerdown", function(e){ aim((e.clientX - court.getBoundingClientRect().left) / W); go(); });
+  court.addEventListener("pointermove", function(e){ aim((e.clientX - court.getBoundingClientRect().left) / W); });
+  document.addEventListener("keydown", function(e){
+    if (!active || sheetOpen() || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight"){ e.preventDefault(); aim(px + (e.key === "ArrowLeft" ? -0.05 : 0.05)); }
+    else if (e.key === " " || e.key === "Enter"){ e.preventDefault(); go(); }
+  });
+  window.addEventListener("resize", function(){ if (active) size(); });
+
+  function activate(on){
+    active = on;
+    if (on){
+      size(); showScore();
+      if (state !== "over"){ state = "ready"; rest(); say("Tap to serve 🎾"); }
+      prev = 0;
+      if (!raf) raf = requestAnimationFrame(frame);
+      return;
+    }
+    if (raf){ cancelAnimationFrame(raf); raf = 0; }
+    clearTimeout(pause);
+    if (state === "sink" || state === "goal") newHole();
+    if (state !== "over") state = "ready";           /* leaving mid-rally doesn't lose the ball */
+  }
+
+  return { activate: activate };
+})();
+
+/* ---------------- Reading | Maths | Words | Check-in | Breath | Checkers | Tennis | Timers (Bedtime hidden) ---------------- */
 
 var mode = "reading";
 
 function setMode(m){
-  mode = (m === "maths" || m === "words" || m === "checkin" || m === "breath" || m === "checkers" || m === "timers") ? m : "reading";   /* Bedtime is hidden for now: a saved "bedtime" opens Reading */
+  mode = (m === "maths" || m === "words" || m === "checkin" || m === "breath" || m === "checkers" || m === "tennis" || m === "timers") ? m : "reading";   /* Bedtime is hidden for now: a saved "bedtime" opens Reading */
   document.body.classList.toggle("maths", mode === "maths");
   document.body.classList.toggle("words", mode === "words");
   document.body.classList.toggle("bedtime", mode === "bedtime");
   document.body.classList.toggle("checkin", mode === "checkin");
   document.body.classList.toggle("breath", mode === "breath");
   document.body.classList.toggle("checkers", mode === "checkers");
+  document.body.classList.toggle("tennis", mode === "tennis");
   document.body.classList.toggle("timers", mode === "timers");
   $("modeReading").setAttribute("aria-pressed", mode === "reading" ? "true" : "false");
   $("modeMaths").setAttribute("aria-pressed", mode === "maths" ? "true" : "false");
@@ -3779,6 +3983,7 @@ function setMode(m){
   $("modeCheckin").setAttribute("aria-pressed", mode === "checkin" ? "true" : "false");
   $("modeBreath").setAttribute("aria-pressed", mode === "breath" ? "true" : "false");
   $("modeCheckers").setAttribute("aria-pressed", mode === "checkers" ? "true" : "false");
+  $("modeTennis").setAttribute("aria-pressed", mode === "tennis" ? "true" : "false");
   $("modeTimers").setAttribute("aria-pressed", mode === "timers" ? "true" : "false");
   stopAll(); clearWord(); setLive(-1);
   setSheet(false);
@@ -3788,6 +3993,7 @@ function setMode(m){
   Checkin.activate(mode === "checkin");
   Breath.activate(mode === "breath");
   Checkers.activate(mode === "checkers");
+  Tennis.activate(mode === "tennis");
   Timers.activate(mode === "timers");
   window.scrollTo(0, 0);
   store("mode", mode);
@@ -3799,6 +4005,7 @@ $("modeBedtime").addEventListener("click", function(){ setMode("bedtime"); });
 $("modeCheckin").addEventListener("click", function(){ setMode("checkin"); });
 $("modeBreath").addEventListener("click", function(){ setMode("breath"); });
 $("modeCheckers").addEventListener("click", function(){ setMode("checkers"); });
+$("modeTennis").addEventListener("click", function(){ setMode("tennis"); });
 $("modeTimers").addEventListener("click", function(){ setMode("timers"); });
 
 /* editor */
