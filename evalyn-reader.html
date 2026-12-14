@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Evalyn Reader</title>
-<meta name="claude:search" content="A children's learning app with tabs for reading a story a sentence at a time, simple maths, a spinning globe of words with phonics underlines and tracing letters, a feelings check-in in the school's zone colours, an endless calm breathing circle, a two-player Russian checkers board, a tennis ball game, and a tooth-brushing hourglass timer. A child taps words and sentences, picks a random word to copy, says how she feels and picks something to try, and watches the timer. Soft colours in day and evening themes, like a reading and phonics app for early readers.">
+<meta name="claude:search" content="A children's learning app with tabs for reading a story a sentence at a time, simple maths, a spinning globe of words with phonics underlines and tracing letters, a feelings check-in in the school's zone colours, an endless calm breathing circle, a two-player Russian checkers board, a tennis ball game, and a tooth-brushing hourglass timer. A child taps words and sentences, picks a random word to copy, says how she feels and picks something to try, and watches the timer. Soft colours in day and evening themes and gentle falling snow, like a reading and phonics app for early readers.">
 
 <script>
 /* day or evening before the first paint, so a dark device never flashes white (the main script keeps it up to date) */
@@ -61,12 +61,12 @@
 
 *,*::before,*::after{ box-sizing: inherit; }
 
-html{ overflow-x: hidden; }
+html{ overflow-x: hidden; background: var(--bg); }   /* the page colour lives here, so the snow layer can sit on it */
 body{
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0;
-  background: var(--bg);
+  background: transparent;
   color: var(--ink);
   font-family: "Lexend", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -860,7 +860,7 @@ body.timers .reading-only{ display: none !important; }
   min-height: 100vh; min-height: 100dvh;
   padding: calc(env(safe-area-inset-top,0px) + 64px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);
   flex-direction: column; align-items: center;
-  background-color: var(--bg);
+  background-color: transparent;   /* the snow shows through */
   transition: background-color .8s ease;
 }
 :root[data-surface="evening"] #checkin,
@@ -1051,6 +1051,21 @@ body.tennis .reading-only{ display: none !important; }
 .tn-msg:empty{ opacity: 0; }
 .tn-msg small{ display: block; margin-top: 4px; font-size: .55em; font-weight: 500; color: #6E7480; }
 
+/* ---------- snow: little flakes drifting down behind everything, for Christmas ---------- */
+
+/* A layer under all the content, so text and buttons always sit on top of it.
+   Pale, slow, small and tiny. Off in Words, Breath and Tennis and with
+   reduce motion; SNOW in the script turns it off altogether. */
+#snow{ position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+#snow i{ position: absolute; top: -40px; font-style: normal; line-height: 1; color: #8CB6E2; animation: snowFall linear infinite; will-change: transform; }
+#snow b{ display: block; font-weight: 400; animation: snowSway ease-in-out infinite alternate; }
+:root[data-surface="evening"] #snow i{ color: rgba(255,255,255,.6); }
+@keyframes snowFall{ to{ transform: translateY(calc(100vh + 80px)); } }
+@keyframes snowSway{ from{ transform: translateX(calc(var(--sway) * -1)) rotate(-20deg); } to{ transform: translateX(var(--sway)) rotate(20deg); } }
+body.words #snow,
+body.breath #snow,
+body.tennis #snow{ display: none; }
+
 /* in maths, words, bedtime, check-in, breath, checkers, tennis and timers the settings sheet only carries what they use */
 @media (min-width: 720px){
   body.maths #panel,
@@ -1067,6 +1082,7 @@ body.tennis .reading-only{ display: none !important; }
   *{ transition-duration:.01ms !important; animation-duration:.01ms !important; }
   .answer.empty::after{ animation: none; }
   .ci-sky span, .ci-face.float, .ci-silly{ animation: none !important; }
+  #snow{ display: none; }
   .ck-pc.must::before{ animation: none !important; box-shadow: 0 0 0 4px rgba(240,111,168,.9), 0 3px 6px rgba(0,0,0,.4); }
 }
 
@@ -1100,6 +1116,7 @@ body.tennis .reading-only{ display: none !important; }
 </style>
 </head>
 <body>
+<div id="snow" aria-hidden="true"></div>
 
 <div id="stage">
   <div id="text" aria-live="polite"></div>
@@ -3958,6 +3975,24 @@ var Tennis = (function(){
   }
 
   return { activate: activate };
+})();
+
+/* ---------------- snow: flakes drifting down behind everything, for Christmas ---------------- */
+
+var SNOW = true;   /* Christmas snow: true shows it, false turns it off */
+
+(function(){
+  if (!SNOW) return;
+  var html = "", n = Math.round(Math.min(44, Math.max(24, window.innerWidth / 26)));
+  for (var i = 0; i < n; i++){
+    var tiny = Math.random() < 0.6, size = tiny ? 7 + Math.random() * 5 : 13 + Math.random() * 8,
+        fall = (tiny ? 22 : 15) + Math.random() * 10;          /* tiny ones are further away: slower and fainter */
+    html += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;font-size:' + size.toFixed(1) + 'px;opacity:' +
+            (tiny ? 0.35 + Math.random() * 0.2 : 0.5 + Math.random() * 0.25).toFixed(2) + ';animation-duration:' + fall.toFixed(1) +
+            's;animation-delay:-' + (Math.random() * fall).toFixed(1) + 's"><b style="--sway:' + Math.round(12 + Math.random() * 30) +
+            'px;animation-duration:' + (3 + Math.random() * 3).toFixed(1) + 's">' + (Math.random() < 0.5 ? "\u2744\uFE0E" : "\u2745") + '</b></i>';
+  }
+  $("snow").innerHTML = html;
 })();
 
 /* ---------------- Reading | Maths | Words | Check-in | Breath | Checkers | Tennis | Timers (Bedtime hidden) ---------------- */
