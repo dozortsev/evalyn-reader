@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Evalyn Reader</title>
-<meta name="claude:search" content="A children's learning app with tabs for reading a story a sentence at a time, simple maths, a spinning globe of words with phonics underlines and tracing letters, a feelings check-in in the school's zone colours, an endless calm breathing circle, a two-player Russian checkers board, a tennis ball game, and a tooth-brushing hourglass timer. A child taps words and sentences, picks a random word to copy, says how she feels and picks something to try, and watches the timer. Soft colours in day and evening themes and gentle falling snow, like a reading and phonics app for early readers.">
+<meta name="claude:search" content="A children's learning app with tabs for reading a story a sentence at a time, simple maths, a spelling game where a letter or a special friend is missing from a word and typed on a big letter keyboard, a spinning globe of words with phonics underlines and tracing letters, a feelings check-in in the school's zone colours, an endless calm breathing circle, a two-player Russian checkers board, a tennis ball game, and a tooth-brushing hourglass timer. A child taps words and sentences, picks a random word to copy, says how she feels and picks something to try, and watches the timer. Soft colours in day and evening themes and gentle falling snow, like a reading and phonics app for early readers.">
 
 <script>
 /* day or evening before the first paint, so a dark device never flashes white (the main script keeps it up to date) */
@@ -483,13 +483,13 @@ body:not(.maths) .maths-only{ display: none !important; }
 
 /* the space is tall enough for the thinking face to grow into: it grows
    upwards from its base, so the message and number pad never move */
-#feedback{
+#feedback, #spFeedback{
   height: clamp(120px, 20vh, 220px);
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
   gap: 8px;
   text-align: center;
 }
-#feedback .emoji{
+#feedback .emoji, #spFeedback .emoji{
   font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   font-size: clamp(64px, 12vh, 124px);
   line-height: 1;
@@ -497,8 +497,8 @@ body:not(.maths) .maths-only{ display: none !important; }
   transform-origin: 50% 100%;
   transition: scale .35s cubic-bezier(.2,1.4,.4,1);
 }
-#feedback .msg{ font-size: clamp(16px, 2.4vh, 22px); font-weight: 600; }
-#feedback.pop .emoji{ animation: pop .55s cubic-bezier(.2,1.5,.4,1) both; }
+#feedback .msg, #spFeedback .msg{ font-size: clamp(16px, 2.4vh, 22px); font-weight: 600; }
+#feedback.pop .emoji, #spFeedback.pop .emoji{ animation: pop .55s cubic-bezier(.2,1.5,.4,1) both; }
 @keyframes pop{
   0%{ transform: scale(.3); opacity: 0; }
   60%{ transform: scale(1.12); opacity: 1; }
@@ -548,7 +548,98 @@ body:not(.maths) .maths-only{ display: none !important; }
   #pad button{ height: clamp(48px, 9.5vh, 76px); }
 }
 
-/* ---------- words: a globe of words to spin, zoom and pick from ---------- */
+/* ---------- spell (the Words tab): a word with one letter or one special friend missing ---------- */
+
+#spell{
+  display: none;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(env(safe-area-inset-top,0px) + 60px) 12px calc(env(safe-area-inset-bottom,0px) + 18px);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2vh, 26px);
+  -webkit-user-select: none;
+  user-select: none;
+}
+body.spell #spell{ display: flex; }
+body.spell #stage,
+body.spell #count,
+body.spell .reading-only{ display: none !important; }
+
+/* the word in school letters, special friends underlined as on Writing; the gap is
+   the Maths answer box, with a dash in it when a special friend is missing */
+.sp-word{
+  display: flex; align-items: center; justify-content: center;
+  font-family: "Andika", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: min(128px, 15vh, calc((100vw - 28px) / var(--ems, 6)));
+  line-height: 1.15;
+  white-space: pre;
+}
+.sp-word > span{ padding-bottom: .05em; }
+.sp-word .sf{ background: linear-gradient(var(--band), var(--band)) center bottom / calc(100% - .1em) .07em no-repeat; }
+.sp-word .sf.split{ background-size: 100% .07em; }
+.sp-word .sf-link{ background: linear-gradient(var(--band), var(--band)) center bottom / 100% .025em no-repeat; }
+.sp-word .answer{ min-width: var(--gw, 1.05em); height: 1.25em; padding: 0 .1em; margin: 0 .05em; }
+.sp-word .answer.friend:not(.right){ background: linear-gradient(var(--band), var(--band)) center calc(100% - .1em) / calc(100% - .34em) .06em no-repeat; }
+.sp-hear{
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: .36em; line-height: 1;
+  margin-left: .45em; padding: .3em .36em;
+  border-radius: 999px;
+  background: var(--chrome);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#spFeedback{ height: clamp(80px, 15vh, 180px); }
+#spFeedback .emoji{ font-size: clamp(40px, 7.5vh, 96px); }
+
+/* the keyboard: a to z in rows of nine, the special friends (Set 1, then Set 2), then ✓ */
+#kb{
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: clamp(4px, 1vh, 9px);
+  width: min(100%, 780px);
+}
+#kb button{
+  height: clamp(38px, 6.4vh, 66px);
+  padding: 0;
+  font-family: "Andika", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: min(30px, 5.8vw, 4.3vh);
+  line-height: 1;
+  border-radius: 12px;
+  background: var(--chrome);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .1s ease, background-color .15s ease;
+}
+#kb button:hover{ background: var(--hover); }
+#kb button:active{ transform: scale(.94); }
+#kb .sfk{ font-size: min(26px, 4.6vw, 3.7vh); }
+#kb .sfk span{ background: linear-gradient(var(--band), var(--band)) center bottom / 100% .09em no-repeat; padding-bottom: .12em; }
+#kb .del{ color: var(--ink-soft); }
+#kb .ok{ grid-column: 1 / -1; background: var(--band); color: var(--band-ink); border-color: transparent; font-weight: 700; }
+#kb .ok:hover{ background: var(--band); filter: brightness(1.06); }
+
+/* phones on their side: the word and feedback beside the keyboard */
+@media (orientation: landscape) and (max-height: 560px){
+  body.spell #spell{
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    align-content: center;
+    justify-items: center;
+    column-gap: clamp(12px, 3vw, 40px); row-gap: 4px;
+    padding-top: calc(env(safe-area-inset-top,0px) + 50px);
+    padding-bottom: calc(env(safe-area-inset-bottom,0px) + 10px);
+  }
+  .sp-word{ grid-column: 1; font-size: min(96px, 20vh, calc((48vw - 32px) / var(--ems, 6))); }
+  #spFeedback{ grid-column: 1; }
+  #kb{ grid-column: 2; grid-row: 1 / span 2; width: min(50vw, 480px); }
+  #kb button{ height: clamp(28px, 10vh, 46px); font-size: min(24px, 6.5vh); }
+  #kb .sfk{ font-size: min(20px, 5.4vh); }
+}
+
+/* ---------- words (the Writing tab): a globe of words to spin, zoom and pick from ---------- */
 
 #words{
   display: none;
@@ -1066,9 +1157,10 @@ body.words #snow,
 body.breath #snow,
 body.tennis #snow{ display: none; }
 
-/* in maths, words, bedtime, check-in, breath, checkers, tennis and timers the settings sheet only carries what they use */
+/* in maths, spell, words, bedtime, check-in, breath, checkers, tennis and timers the settings sheet only carries what they use */
 @media (min-width: 720px){
   body.maths #panel,
+  body.spell #panel,
   body.words #panel,
   body.bedtime #panel,
   body.checkin #panel,
@@ -1108,7 +1200,8 @@ body.tennis #snow{ display: none; }
   .ck-btn{ padding: 6px 11px; font-size: 12px; }
   .ck-msg{ font-size: 17px; }
   #topbar{ gap: clamp(3px, 1.25vw, 6px); }
-  #modes button{ padding: 5px clamp(2.5px, calc(2vw - 4.5px), 5px); font-size: min(11px, 2.75vw); letter-spacing: 0; }
+  #modes{ gap: 0; }   /* the tabs are see-through, so the 2px between them was only room lost */
+  #modes button{ padding: 5px clamp(2px, calc(2vw - 4.5px), 5px); font-size: min(11px, 2.75vw); letter-spacing: 0; }
   #settingsBtn{ padding: 8px clamp(8px, 2.4vw, 11px); }
   #settingsBtn > span, #settingsBtn > svg:not(.burger){ display: none; }
   #settingsBtn .burger{ display: block; }
@@ -1143,7 +1236,13 @@ body.tennis #snow{ display: none; }
   </div>
 </main>
 
-<main id="words" aria-label="Words">
+<main id="spell" aria-label="Words">
+  <div class="sp-word" id="spWord"></div>
+  <div id="spFeedback" aria-live="polite"><span class="emoji"></span><span class="msg"></span></div>
+  <div id="kb" role="group" aria-label="Letters and special friends"></div>
+</main>
+
+<main id="words" aria-label="Writing">
   <canvas id="globe" role="img" aria-label="A globe of words. Drag to spin it, pinch to zoom, tap a word to see it big."></canvas>
   <div id="wordCard">
     <div id="wordBig" aria-live="polite"></div>
@@ -1301,7 +1400,8 @@ body.tennis #snow{ display: none; }
   <div id="modes" role="group" aria-label="Mode">
     <button id="modeReading" aria-pressed="true">Reading</button>
     <button id="modeMaths" aria-pressed="false">Maths</button>
-    <button id="modeWords" aria-pressed="false">Words</button>
+    <button id="modeWords" aria-pressed="false">Writing</button>
+    <button id="modeSpell" aria-pressed="false">Words</button>
     <button id="modeBedtime" aria-pressed="false" hidden>Bedtime</button>
     <button id="modeCheckin" aria-pressed="false">Check-in</button>
     <button id="modeBreath" aria-pressed="false">Breath</button>
@@ -1787,6 +1887,7 @@ function setSheet(open){
   $("sheet").inert = !open;
   $("stage").inert = open;
   $("maths").inert = open;
+  $("spell").inert = open;
   $("words").inert = open;
   $("bedtime").inert = open;
   $("checkin").inert = open;
@@ -2024,8 +2125,8 @@ function renderSum(){
   renderTyped();
 }
 
-function setFeedback(emoji, msg, grow){
-  var f = $("feedback"), e = f.querySelector(".emoji");
+function setFeedback(emoji, msg, grow, el){   /* el: the Words game's own feedback, Maths' when left out */
+  var f = el || $("feedback"), e = f.querySelector(".emoji");
   f.classList.remove("pop");
   void f.offsetWidth;   /* restart the pop animation */
   e.textContent = emoji;
@@ -2269,7 +2370,7 @@ var Trace = (function(){
   return { svg: svg, box: box, has: function(c){ return !!G[c]; } };
 })();
 
-/* ---------------- words: a globe of words ---------------- */
+/* ---------------- words (the Writing tab): a globe of words ---------------- */
 
 /* The word pool. Paste in any comma-separated list, as long or as short as
    you like: the globe spreads the words out evenly by itself, sizes them
@@ -3099,8 +3200,157 @@ var Words = (function(){
 
   return {
     activate: activate, random: random, nudge: nudge, zoomBy: zoomBy, closeCard: closeCard,
-    cardOpen: function(){ return cardOpen; }
+    cardOpen: function(){ return cardOpen; },
+    parts: friendParts   /* Spell finds its special friends the same way */
   };
+})();
+
+/* ---------------- spell (the Words tab): a word with one letter or one special friend missing ---------------- */
+
+/* A word from the word list with a gap: sometimes one letter, sometimes a whole
+   special friend. She types it on the keyboard below and presses ✓; Maths'
+   feedback, then the next word. Another real word from the list counts too
+   (n for _ight makes night). 🔊 says the word. */
+var Spell = (function(){
+  /* the special friends on the keyboard: Set 1, then Set 2 (Pink group) */
+  var KEYS = ["sh", "th", "ch", "qu", "ng", "nk", "ck", "ay", "ee", "igh", "ow", "oo", "ar", "or", "air", "ir", "ou", "oy"];
+  var MAX = 4;   /* letters the gap takes */
+  var S = { word: "", at: 0, gap: "", typed: [], tries: 0, locked: false, timer: null, bag: [], last: "" };
+  var known = Object.create(null);
+  WORDS.forEach(function(w){ known[w.toLowerCase()] = true; });
+  var wordEl = $("spWord"), fb = $("spFeedback"), kb = $("kb");
+
+  var keys = "";
+  "abcdefghijklmnopqrstuvwxyz".split("").forEach(function(k){ keys += '<button data-k="' + k + '">' + k + "</button>"; });
+  keys += '<button data-k="del" class="del" aria-label="Delete">&#9003;</button>';
+  KEYS.forEach(function(k){ keys += '<button data-k="' + k + '" class="sfk"><span>' + k + "</span></button>"; });
+  keys += '<button data-k="ok" class="ok" aria-label="Check">&#10003;</button>';
+  kb.innerHTML = keys;
+
+  /* where the gap can go: a special friend that's on the keyboard, or one letter that
+     is a sound on its own (not part of a special friend, not the quiet e at the end
+     of goose or goggles, never a capital) */
+  function places(w){
+    var marks = Words.parts(w), one = [], friend = [], n = w.length, i = 0;
+    while (i < n){
+      var m = marks[i];
+      if (m && m.g){
+        var j = i;
+        while (j < n && marks[j] && marks[j].g === m.g) j++;
+        if (KEYS.indexOf(w.slice(i, j)) > -1) friend.push({ at: i, len: j - i });
+        i = j; continue;
+      }
+      var c = w.charAt(i);
+      if (!(m && m.split) && /[a-z]/.test(c) &&
+          !(c === "e" && (i === n - 1 || (i === n - 2 && w.charAt(n - 1) === "s")))) one.push({ at: i, len: 1 });
+      i++;
+    }
+    return { one: one, friend: friend };
+  }
+
+  function shuffle(a){
+    for (var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+
+  /* every word comes up once before any comes up again */
+  function newWord(){
+    clearTimeout(S.timer);
+    var w, p, guard = 0;
+    do {
+      if (!S.bag.length) S.bag = shuffle(WORDS.slice());
+      w = S.bag.pop();
+      p = places(w);
+    } while ((w === S.last || !(p.one.length + p.friend.length)) && ++guard < 50);
+    var gap = pick(p.friend.length && (!p.one.length || Math.random() < 0.5) ? p.friend : p.one);
+    S.last = w; S.word = w; S.at = gap.at; S.gap = w.substr(gap.at, gap.len);
+    S.typed = []; S.tries = 0; S.locked = false;
+    setFeedback("", "", 1, fb);
+    render();
+  }
+
+  function esc(c){ return c === "<" ? "&lt;" : (c === "&" ? "&amp;" : c); }
+  function em(c){   /* rough letter widths in Andika, to size the word to the screen */
+    if (c === " ") return 0.3;
+    if (/[A-Z]/.test(c)) return "MW".indexOf(c) > -1 ? 0.9 : 0.7;
+    if ("mw".indexOf(c) > -1) return 0.84;
+    if ("ijlft".indexOf(c) > -1) return 0.36;
+    return c === "r" ? 0.42 : 0.57;
+  }
+
+  function render(){
+    var w = S.word, marks = Words.parts(w), n = w.length, out = "", ems = 0, i = 0;
+    var gw = S.gap.length === 1 ? 1.05 : 0.55 + 0.52 * S.gap.length;
+    function span(cls, s){ out += (cls ? '<span class="' + cls + '">' : "<span>") + s + "</span>"; }
+    function take(){ var c = w.charAt(i++); ems += em(c); return esc(c); }
+    while (i < n){
+      if (i === S.at){
+        out += '<span class="answer empty' + (S.gap.length > 1 ? " friend" : "") + '" style="--gw:' + gw.toFixed(2) + 'em"></span>';
+        i += S.gap.length; continue;
+      }
+      var m = marks[i], s = "";
+      if (m && m.g){ while (i < n && i !== S.at && marks[i] && marks[i].g === m.g) s += take(); span("sf", s); }
+      else if (m && m.split) span("sf split", take());
+      else if (m && m.link) span("sf-link", take());
+      else { while (i < n && i !== S.at && !marks[i]) s += take(); span("", s); }
+    }
+    out += '<button class="sp-hear" aria-label="Hear the word">&#x1F50A;</button>';
+    ems += Math.max(gw, MAX * 0.57 + 0.2) + 0.1 + 0.9;
+    wordEl.innerHTML = out;
+    wordEl.style.setProperty("--ems", (ems * 1.06).toFixed(2));
+  }
+
+  function box(){ return wordEl.querySelector(".answer"); }
+  function renderTyped(){
+    var b = box(), t = S.typed.join("");
+    b.textContent = t;
+    b.classList.toggle("empty", t === "");
+  }
+
+  function type(k){
+    if (S.locked || !S.word || S.typed.join("").length + k.length > MAX) return;
+    S.typed.push(k);
+    renderTyped();
+  }
+  function del(){
+    if (S.locked) return;
+    S.typed.pop();
+    renderTyped();
+  }
+
+  /* as in Maths: as many goes as she needs, the answer never shown */
+  function check(){
+    if (S.locked || !S.typed.length) return;
+    var t = S.typed.join(""), b = box();
+    var made = (S.word.slice(0, S.at) + t + S.word.slice(S.at + S.gap.length)).toLowerCase();
+    S.locked = true;
+    if (t === S.gap || known[made]){
+      b.classList.add("right");
+      setFeedback(pick(YES_EMOJI), pick(YES_MSG), 1, fb);
+      S.timer = setTimeout(newWord, 2200);
+      return;
+    }
+    S.tries++;
+    b.classList.remove("shake");
+    void b.offsetWidth;
+    b.classList.add("shake");
+    setFeedback(NO_EMOJI[0], pick(NO_MSG), Math.min(1 + 0.12 * (S.tries - 1), 1.5), fb);
+    S.timer = setTimeout(function(){ S.typed = []; renderTyped(); S.locked = false; }, 700);
+  }
+
+  kb.addEventListener("click", function(e){
+    var b = e.target.closest("button");
+    if (!b) return;
+    var k = b.dataset.k;
+    if (k === "del") del();
+    else if (k === "ok") check();
+    else type(k);
+  });
+  wordEl.addEventListener("click", function(e){ if (e.target.closest(".sp-hear")) speakWord(S.word); });
+
+  function activate(on){ if (on && !S.word) newWord(); }
+
+  return { activate: activate, type: type, del: del, check: check };
 })();
 
 /* ---------------- bedtime: a clock that shows how long until bed ---------------- */
@@ -3995,14 +4245,17 @@ var SNOW = true;   /* Christmas snow: true shows it, false turns it off */
   $("snow").innerHTML = html;
 })();
 
-/* ---------------- Reading | Maths | Words | Check-in | Breath | Checkers | Tennis | Timers (Bedtime hidden) ---------------- */
+/* ---------------- Reading | Maths | Writing | Words | Check-in | Breath | Checkers | Tennis | Timers (Bedtime hidden) ----------------
+   Writing (the globe) is mode "words" and Words (the missing-letter game) is mode "spell",
+   their names from before the swap, so a saved tab still opens the same thing */
 
 var mode = "reading";
 
 function setMode(m){
-  mode = (m === "maths" || m === "words" || m === "checkin" || m === "breath" || m === "checkers" || m === "tennis" || m === "timers") ? m : "reading";   /* Bedtime is hidden for now: a saved "bedtime" opens Reading */
+  mode = (m === "maths" || m === "words" || m === "spell" || m === "checkin" || m === "breath" || m === "checkers" || m === "tennis" || m === "timers") ? m : "reading";   /* Bedtime is hidden for now: a saved "bedtime" opens Reading */
   document.body.classList.toggle("maths", mode === "maths");
   document.body.classList.toggle("words", mode === "words");
+  document.body.classList.toggle("spell", mode === "spell");
   document.body.classList.toggle("bedtime", mode === "bedtime");
   document.body.classList.toggle("checkin", mode === "checkin");
   document.body.classList.toggle("breath", mode === "breath");
@@ -4012,6 +4265,7 @@ function setMode(m){
   $("modeReading").setAttribute("aria-pressed", mode === "reading" ? "true" : "false");
   $("modeMaths").setAttribute("aria-pressed", mode === "maths" ? "true" : "false");
   $("modeWords").setAttribute("aria-pressed", mode === "words" ? "true" : "false");
+  $("modeSpell").setAttribute("aria-pressed", mode === "spell" ? "true" : "false");
   $("modeBedtime").setAttribute("aria-pressed", mode === "bedtime" ? "true" : "false");
   $("modeCheckin").setAttribute("aria-pressed", mode === "checkin" ? "true" : "false");
   $("modeBreath").setAttribute("aria-pressed", mode === "breath" ? "true" : "false");
@@ -4022,6 +4276,7 @@ function setMode(m){
   setSheet(false);
   if (mode === "maths" && !M.nums.length) newSum();
   Words.activate(mode === "words");
+  Spell.activate(mode === "spell");
   Bedtime.activate(mode === "bedtime");
   Checkin.activate(mode === "checkin");
   Breath.activate(mode === "breath");
@@ -4034,6 +4289,7 @@ function setMode(m){
 $("modeReading").addEventListener("click", function(){ setMode("reading"); });
 $("modeMaths").addEventListener("click", function(){ setMode("maths"); });
 $("modeWords").addEventListener("click", function(){ setMode("words"); });
+$("modeSpell").addEventListener("click", function(){ setMode("spell"); });
 $("modeBedtime").addEventListener("click", function(){ setMode("bedtime"); });
 $("modeCheckin").addEventListener("click", function(){ setMode("checkin"); });
 $("modeBreath").addEventListener("click", function(){ setMode("breath"); });
@@ -4076,6 +4332,14 @@ window.addEventListener("keydown", function(e){
     if (/^[0-9]$/.test(e.key)){ e.preventDefault(); typeDigit(e.key); return; }
     if (e.key === "Backspace"){ e.preventDefault(); deleteDigit(); return; }
     if (!onControl && (e.key === "Enter" || e.key === "=")){ e.preventDefault(); checkAnswer(); return; }
+  }
+
+  /* spell: letters, Backspace and Enter on a keyboard too */
+  if (mode === "spell" && !sheetOpen() && !e.metaKey && !e.ctrlKey && !e.altKey){
+    var onKey = e.target.closest && e.target.closest("button, select, a") && !e.target.closest("#kb");
+    if (/^[a-z]$/i.test(e.key)){ e.preventDefault(); Spell.type(e.key.toLowerCase()); return; }
+    if (e.key === "Backspace"){ e.preventDefault(); Spell.del(); return; }
+    if (!onKey && e.key === "Enter"){ e.preventDefault(); Spell.check(); return; }
   }
 
   /* words: Space or Enter for Random, arrows spin, + and − zoom, Esc closes the big word */
