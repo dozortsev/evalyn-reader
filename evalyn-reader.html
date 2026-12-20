@@ -566,6 +566,7 @@ body.spell #spell{ display: flex; }
 body.spell #stage,
 body.spell #count,
 body.spell .reading-only{ display: none !important; }
+body:not(.spell) .spell-only{ display: none !important; }
 
 /* the word in school letters, special friends underlined as on Writing; the gap is
    the Maths answer box, with a dash in it when a special friend is missing */
@@ -1145,8 +1146,8 @@ body.tennis .reading-only{ display: none !important; }
 /* ---------- snow: little flakes drifting down behind everything, for Christmas ---------- */
 
 /* A layer under all the content, so text and buttons always sit on top of it.
-   Pale, slow, small and tiny. Off in Words, Breath and Tennis and with
-   reduce motion; SNOW in the script turns it off altogether. */
+   Pale, slow, small and tiny. Off in Writing (the globe), Breath and Tennis
+   and with reduce motion; SNOW in the script turns it off altogether. */
 #snow{ position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 #snow i{ position: absolute; top: -40px; font-style: normal; line-height: 1; color: #8CB6E2; animation: snowFall linear infinite; will-change: transform; }
 #snow b{ display: block; font-weight: 400; animation: snowSway ease-in-out infinite alternate; }
@@ -1156,6 +1157,22 @@ body.tennis .reading-only{ display: none !important; }
 body.words #snow,
 body.breath #snow,
 body.tennis #snow{ display: none; }
+
+/* ---------- lights: a string of Christmas lights hanging under the tabs ---------- */
+
+/* The script draws them under the tab switcher, as wide as it is. Only decoration:
+   taps go straight through. On the same pages as the snow; LIGHTS in the script
+   turns them off altogether. */
+#lights{ position: absolute; top: 100%; margin-top: -1px; height: 30px; pointer-events: none; }
+#lights svg{ display: block; overflow: visible; }
+#lights .wire{ fill: none; stroke: var(--ink-soft); stroke-opacity: .5; stroke-width: 1.2; }
+#lights .cap{ fill: var(--ink-soft); fill-opacity: .8; }
+#lights .glow{ animation: lightTwinkle ease-in-out infinite alternate; }
+@keyframes lightTwinkle{ from{ opacity: 1; } to{ opacity: .4; } }
+body.words #lights,
+body.breath #lights,
+body.tennis #lights{ display: none; }
+@media (prefers-reduced-motion: reduce){ #lights .glow{ animation: none; } }
 
 /* in maths, spell, words, bedtime, check-in, breath, checkers, tennis and timers the settings sheet only carries what they use */
 @media (min-width: 720px){
@@ -1449,6 +1466,10 @@ body.tennis #snow{ display: none; }
     <div class="group words-only">
       <label class="field check"><span>Underline special friends</span><input id="sfOn" type="checkbox" checked></label>
       <label class="field check"><span>Writing version under the word</span><input id="writeOn" type="checkbox"></label>
+    </div>
+
+    <div class="group spell-only">
+      <label class="field check"><span>&#x1F50A; button to hear the word</span><input id="hearOn" type="checkbox"></label>
     </div>
   </div>
   <button id="grabber" aria-label="Close settings"></button>
@@ -3220,6 +3241,15 @@ var Spell = (function(){
   WORDS.forEach(function(w){ known[w.toLowerCase()] = true; });
   var wordEl = $("spWord"), fb = $("spFeedback"), kb = $("kb");
 
+  /* Settings (Words only): the 🔊 button, hidden to start */
+  var hearOn = recall("spellhear", "0") === "1";
+  $("hearOn").checked = hearOn;
+  $("hearOn").addEventListener("change", function(){
+    hearOn = this.checked;
+    store("spellhear", hearOn ? "1" : "0");
+    if (S.word){ render(); renderTyped(); }
+  });
+
   var keys = "";
   "abcdefghijklmnopqrstuvwxyz".split("").forEach(function(k){ keys += '<button data-k="' + k + '">' + k + "</button>"; });
   keys += '<button data-k="del" class="del" aria-label="Delete">&#9003;</button>';
@@ -3294,8 +3324,8 @@ var Spell = (function(){
       else if (m && m.link) span("sf-link", take());
       else { while (i < n && i !== S.at && !marks[i]) s += take(); span("", s); }
     }
-    out += '<button class="sp-hear" aria-label="Hear the word">&#x1F50A;</button>';
-    ems += Math.max(gw, MAX * 0.57 + 0.2) + 0.1 + 0.9;
+    if (hearOn) out += '<button class="sp-hear" aria-label="Hear the word">&#x1F50A;</button>';
+    ems += Math.max(gw, MAX * 0.57 + 0.2) + 0.1 + (hearOn ? 0.9 : 0);
     wordEl.innerHTML = out;
     wordEl.style.setProperty("--ems", (ems * 1.06).toFixed(2));
   }
@@ -4243,6 +4273,55 @@ var SNOW = true;   /* Christmas snow: true shows it, false turns it off */
             'px;animation-duration:' + (3 + Math.random() * 3).toFixed(1) + 's">' + (Math.random() < 0.5 ? "\u2744\uFE0E" : "\u2745") + '</b></i>';
   }
   $("snow").innerHTML = html;
+})();
+
+/* ---------------- lights: Christmas lights hanging under the tabs ---------------- */
+
+var LIGHTS = true;   /* Christmas lights: true shows them, false turns them off */
+
+(function(){
+  if (!LIGHTS) return;
+  var COLOURS = ["#ff4d4d", "#ffc531", "#36c25c", "#3d9bff", "#ff5fb0"];   /* red, gold, green, blue, pink */
+  var box = document.createElement("div");
+  box.id = "lights";
+  box.setAttribute("aria-hidden", "true");
+  $("topbar").appendChild(box);
+  var tilt = [], twinkle = [];   /* kept between redraws, so a resize doesn't shuffle the bulbs */
+
+  /* swags of wire hooked under the switcher, three bulbs hanging from each */
+  function draw(){
+    var m = $("modes"), W = m.offsetWidth;
+    if (!W) return;
+    box.style.left = m.offsetLeft + "px";
+    box.style.width = W + "px";
+    var inset = 14, sag = 6, n = Math.max(3, Math.round((W - 2 * inset) / 66)), seg = (W - 2 * inset) / n;
+    var defs = "", wire = "M" + inset + " 1", bulbs = "", k = 0;
+    COLOURS.forEach(function(c, i){
+      defs += '<radialGradient id="lightGlow' + i + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".55"/>' +
+              '<stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
+    });
+    for (var s = 0; s < n; s++){
+      var x0 = inset + s * seg;
+      wire += " Q" + (x0 + seg / 2).toFixed(1) + " " + (1 + 2 * sag) + " " + (x0 + seg).toFixed(1) + " 1";
+      for (var t = 0.25; t < 1; t += 0.25){
+        var x = x0 + t * seg, y = 1 + 4 * sag * t * (1 - t), c = k % COLOURS.length;
+        if (tilt[k] === undefined){ tilt[k] = (Math.random() - 0.5) * 16; twinkle[k] = [1.4 + Math.random() * 1.6, Math.random() * 3]; }
+        bulbs += '<g transform="rotate(' + tilt[k].toFixed(1) + " " + x.toFixed(1) + " " + y.toFixed(1) + ')">' +
+          '<rect class="cap" x="' + (x - 1.8).toFixed(1) + '" y="' + y.toFixed(1) + '" width="3.6" height="3.6" rx="1"/>' +
+          '<g class="glow" style="animation-duration:' + twinkle[k][0].toFixed(2) + "s;animation-delay:-" + twinkle[k][1].toFixed(2) + 's">' +
+          '<circle cx="' + x.toFixed(1) + '" cy="' + (y + 9).toFixed(1) + '" r="9" fill="url(#lightGlow' + c + ')"/>' +
+          '<path fill="' + COLOURS[c] + '" d="M' + x.toFixed(1) + " " + (y + 3.2).toFixed(1) + 'c3.4 0 4 4.6 0 10.4c-4-5.8-3.4-10.4 0-10.4z"/>' +
+          "</g></g>";
+        k++;
+      }
+    }
+    box.innerHTML = '<svg width="' + W + '" height="30" viewBox="0 0 ' + W + ' 30"><defs>' + defs + "</defs>" +
+                    '<path class="wire" d="' + wire + '"/>' + bulbs + "</svg>";
+  }
+
+  draw();
+  window.addEventListener("resize", draw);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);   /* the tabs reach their real width once the font is in */
 })();
 
 /* ---------------- Reading | Maths | Writing | Words | Check-in | Breath | Checkers | Tennis | Timers (Bedtime hidden) ----------------
